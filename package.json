@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "dev": "next dev",
@@ -18,14 +18,14 @@
   "dependencies": {
     "@use-gesture/react": "^10.3.1",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/blob": "^2.6.1",
+    "@vercel/blob": "^2.9.0",
     "@vercel/speed-insights": "^2.0.0",
-    "ai": "^6.0.39",
+    "ai": "^6.0.341",
     "convex": "^1.31.5",
-    "next": "^16.2.10",
+    "next": "16.4.6",
     "qrcode": "^1.5.4",
-    "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -37,12 +37,24 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^5.1.2",
-    "@vitest/coverage-v8": "^4.0.17",
+    "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9",
-    "eslint-config-next": "^16.2.10",
+    "eslint-config-next": "16.4.6",
     "jsdom": "^27.4.0",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^4.0.17"
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.34"
+    },
+    "ws": "8.23.1",
+    "@vercel/cli-config": {
+      "zod": "4.6.7"
+    },
+    "eslint-config-next": {
+      "eslint-plugin-react-hooks": "7.0.1"
+    }
   }
 }
