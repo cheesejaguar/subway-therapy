@@ -1,4 +1,5 @@
 import { WALL_CONFIG, type PublicStickyNote } from "@/lib/types";
+import { prefersWebGL } from "./backend";
 import { wallToWorld } from "./dims";
 import { Engine, POSES, type Quality } from "./engine";
 import { Experience } from "./experience";
@@ -14,7 +15,7 @@ declare global { interface Window { __tunnel?: ShootApi } }
 /** Opens the tunnel. `progress` runs from 0 to 1. */
 export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams, demo: boolean, first: PublicStickyNote[], progress: (part: number) => void = () => {}): Promise<Experience> {
   const wall = demo ? new DemoWall(Number(q.get("n") ?? 1500)) : new LiveWall(first), shelf = new Shelf();
-  const e = new Engine(canvas, (q.get("quality") as Quality | null) ?? "high", q.has("gl"));
+  const e = new Engine(canvas, (q.get("quality") as Quality | null) ?? "high", prefersWebGL(q, navigator.vendor));
   const fonts = Promise.all([loadHands(), document.fonts.load('700 40px "Barlow Condensed"').catch(() => [])]);
   progress(0.05); await fonts; await e.init(shelf.coarse, shelf.sharp); progress(0.35);
   e.pose(POSES.arrive); e.resize();

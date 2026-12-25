@@ -1,8 +1,8 @@
 const FACTS = [
   ["What it is", "A free, anonymous virtual sticky-note wall inspired by the original Subway Therapy project."],
-  ["Founded by", "Matthew “Levee” Chavez, artist and educator, New York City."],
+  ["Original project by", "Matthew “Levee” Chavez, artist and educator, New York City."],
   ["Original project", "Began in 2016 in the Union Square subway station, New York City."],
-  ["This site", "An independent, authorized tribute built with Matthew Chavez’s permission."],
+  ["This site", "An independent, unofficial tribute. It is not Matthew Chavez’s official website."],
   ["Participation", "No account. One note per person per day. Text or drawing."],
   ["Affiliation", "Not affiliated with, endorsed by, or sponsored by the MTA or any transit agency."],
 ];
@@ -16,7 +16,8 @@ export default function PressContent() {
       <p className="lede">
         Subway Therapy is a public art project that invites people to write down
         what they are carrying and leave it for a stranger. It began in a New
-        York City subway station in 2016 and continues here as a virtual wall.
+        York City subway station in 2016. This site is an unofficial online
+        tribute to it.
       </p>
 
       <h2>Boilerplate</h2>
@@ -25,10 +26,10 @@ export default function PressContent() {
         Matthew “Levee” Chavez. In 2016, Chavez set up a table in the Union Square
         subway station and invited passersby to write anonymous sticky notes
         about what they were feeling. The project became a global symbol of
-        public grief, hope, and solidarity. The virtual wall extends that ritual
-        online: anyone can leave one anonymous note per day, read notes from
+        public grief, hope, and solidarity. This site is an unofficial online tribute
+        to that ritual: anyone can leave one anonymous note per day, read notes from
         around the world, and share the ones that stay with them. It is not
-        affiliated with the MTA.
+        Chavez’s official website and is not affiliated with the MTA.
       </p>
 
       <h2>Fast facts</h2>
@@ -62,17 +63,17 @@ export default function PressContent() {
 
       <h2>Interview and media requests</h2>
       <p>
-        For interviews with Matthew Chavez, high-resolution assets, or comment
-        on the project, contact{" "}
+        For questions about this site or high-resolution assets, contact{" "}
         <a href="mailto:press@subwaytherapy.net">press@subwaytherapy.net</a>.
-        Please include your outlet, deadline, and the angle you are pursuing.
+        Please include your outlet, deadline, and the angle you are pursuing. We
+        do not speak for Matthew Chavez or arrange interviews with him.
       </p>
 
       <h2>Usage note</h2>
       <p>
         “Subway Therapy” refers to the project founded by Matthew Chavez. When
-        covering this site, please describe it as the virtual continuation of the
-        project and note that it is independent of the MTA. Do not use MTA logos
+        covering this site, please describe it as an unofficial tribute to the
+        project, independent of both Matthew Chavez and the MTA. Do not use MTA logos
         or transit marks in a way that suggests endorsement.
       </p>
     </article>

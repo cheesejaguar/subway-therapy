@@ -5,7 +5,7 @@ import PressContent from "@/components/pages/PressContent";
 export const metadata: Metadata = {
   title: "Press",
   description:
-    "Press information, founder background, and visual assets for Subway Therapy, the virtual continuation of Matthew Chavez’s original project.",
+    "Press information, founder background, and visual assets for this unofficial online tribute to Matthew Chavez’s Subway Therapy.",
   alternates: { canonical: "/press" },
 };
 

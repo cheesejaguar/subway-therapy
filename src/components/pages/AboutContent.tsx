@@ -22,10 +22,10 @@ export default function AboutContent() {
       </p>
 
       <p>
-        This site is a virtual continuation of that idea, made with Matthew
-        Chavez’s permission and in collaboration with him. It is not a
-        replacement for the original. It is another wall, for anyone who needs
-        one, wherever they are.
+        This site is an unofficial tribute to that idea. It is independent of
+        Matthew Chavez and is not his official website or a replacement for
+        the original. It is another wall, for anyone who needs one, wherever
+        they are.
       </p>
 
       <h2>What this wall is for</h2>
@@ -70,7 +70,8 @@ export default function AboutContent() {
 
       <h2>Independence</h2>
       <p>
-        This is an independent project. It is not affiliated with, endorsed by,
+        This is an independent project, not the official website of Subway
+        Therapy or of Matthew Chavez. It is not affiliated with, endorsed by,
         or sponsored by the Metropolitan Transportation Authority (MTA), the
         New York City Transit Authority, or any transit agency. “MTA” and
         subway line marks belong to their respective owners. The wall’s visual

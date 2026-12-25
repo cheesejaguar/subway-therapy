@@ -12,6 +12,8 @@ await p.goto(`${url}/demo?gl&quality=low&n=300`); await p.waitForFunction(() => 
 check("silent until touched", await p.evaluate(() => !window.__tunnel.experience.sound.c));
 await p.getByRole("button", { name: "Menu" }).tap(); await p.waitForTimeout(600); await p.screenshot({ path: `${out}/menu.png` });
 await p.waitForFunction(() => { const s = window.__tunnel.experience.sound; return s.c?.state === "running" && s.short && s.trains.length === 2; }, null, { timeout: 20000 }).then(() => check("sound starts with the first touch", true), () => check("sound starts with the first touch", false));
+// A train already passing would spoil the measurements below.
+await p.evaluate(() => { window.__tunnel.experience.sound.next = 1e9; });
 await p.getByRole("button", { name: "Guidelines" }).tap(); await p.waitForTimeout(500); check("menu opens a page over the tunnel", await p.getByRole("heading", { name: "Community guidelines" }).isVisible()); await p.screenshot({ path: `${out}/page.png` });
 await p.goBack(); await p.waitForTimeout(500); check("back button closes it and stays in the tunnel", (await p.getByRole("heading", { name: "Community guidelines" }).count()) === 0 && p.url().includes("/demo") && await p.evaluate(() => Boolean(window.__tunnel.experience)));
 // Listen to what actually comes out: the last 0.7 s, whole, and again without the low rumble that masks nothing.

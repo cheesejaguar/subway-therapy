@@ -5,11 +5,15 @@ import { useEffect, useState } from "react";
 /**
  * What you see while the tunnel opens: a still taken from exactly where you
  * will be standing. Each one fills the height of the screen, as the camera
- * does, so the live scene fades in on top of it without a jump.
+ * does, so the live scene fades in on top of it without a jump. Once the scene
+ * covers it, it goes, so it can never show through later.
  */
 export default function Arrival({ part, open }: { part: number; open: boolean }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => { if (open) return; const t = setTimeout(() => setSlow(true), 9000); return () => clearTimeout(t); }, [open]);
+  const [covered, setCovered] = useState(false);
+  useEffect(() => { if (!open) return; const t = setTimeout(() => setCovered(true), 1200); return () => clearTimeout(t); }, [open]);
+  if (covered) return null;
   return (
     <>
       <picture>
