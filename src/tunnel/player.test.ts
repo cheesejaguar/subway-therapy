@@ -61,6 +61,46 @@ describe("walking", () => {
   });
 });
 
+describe("thumbstick", () => {
+  it("walks at a pace set by how far it is pushed", () => {
+    start(8, 2, 20, 2);
+    player.stick.y = 0.5; walk(2);
+    const half = camera.position.x - 8;
+    player.stick.y = 1; walk(2);
+    expect(half).toBeGreaterThan(1);
+    expect(camera.position.x - 8 - half).toBeGreaterThan(half * 1.6);
+  });
+
+  it("steps sideways to the right when pushed right", () => {
+    start(8, 2, 20, 2);
+    player.stick.x = 1; walk(1);
+    expect(camera.position.z).toBeGreaterThan(2.8);
+  });
+});
+
+describe("tap to walk", () => {
+  it("arrives, faces the wall and stops", () => {
+    start(8, 2, 20, 2);
+    player.go({ stops: [{ x: 11, z: 0.95 }], face: { yaw: 0, pitch: -0.2 } }); walk(6);
+    expect(player.travelling).toBe(false);
+    expect(camera.position.x).toBeCloseTo(11, 1); expect(camera.position.z).toBeCloseTo(0.95, 1);
+    expect(Math.sin(player.yaw)).toBeCloseTo(0, 1); expect(player.pitch).toBeCloseTo(-0.2, 1);
+  });
+
+  it("gets past the table by its stops", () => {
+    start(3, 0.6, 0, 0.6);
+    player.go({ stops: [{ x: 1.44, z: 1.28 }, { x: -1.39, z: 1.28 }, { x: -3, z: 0.6 }] }); walk(9);
+    expect(camera.position.x).toBeCloseTo(-3, 1);
+  });
+
+  it("gives way as soon as you steer yourself", () => {
+    start(8, 2, 20, 2);
+    player.go({ stops: [{ x: 14, z: 2 }] }); walk(0.3);
+    player.stick.y = -1; walk(0.1);
+    expect(player.travelling).toBe(false);
+  });
+});
+
 describe("looking", () => {
   const pointer = (type: string, x: number, y: number, pointerId = 1): void => {
     const e = new MouseEvent(type, { clientX: x, clientY: y }); Object.defineProperty(e, "pointerId", { value: pointerId }); el.dispatchEvent(e);
@@ -75,6 +115,22 @@ describe("looking", () => {
     expect(player.pitch).toBeLessThanOrEqual(1.1);
     pointer("pointerup", 100, 9000);
     const after = player.yaw; pointer("pointermove", 300, 0); expect(player.yaw).toBe(after);
+  });
+
+  it("tells a tap from a drag", () => {
+    start(8, 2, 20, 2);
+    const tap = vi.fn(); player.onTap = tap;
+    pointer("pointerdown", 40, 60); pointer("pointermove", 42, 61); pointer("pointerup", 42, 61);
+    expect(tap).toHaveBeenCalledExactlyOnceWith(42, 61);
+    pointer("pointerdown", 40, 60); pointer("pointermove", 90, 60); pointer("pointerup", 90, 60);
+    expect(tap).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows one finger and ignores a second", () => {
+    start(8, 2, 20, 2);
+    pointer("pointerdown", 0, 0, 1); pointer("pointerdown", 200, 0, 2);
+    const yaw = player.yaw; pointer("pointermove", 400, 0, 2);
+    expect(player.yaw).toBe(yaw);
   });
 
   it("ignores keys typed into a field", () => {

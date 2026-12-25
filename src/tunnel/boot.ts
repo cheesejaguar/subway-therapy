@@ -4,12 +4,12 @@ import { Engine, POSES, type Quality } from "./engine";
 import { loadHands, write } from "./notes/hand";
 import { arrange } from "./notes/arrange";
 import { CELLS } from "./notes/paper";
-import { Player } from "./player";
+import { Experience } from "./experience";
 
-interface ShootApi { ready: boolean; pose: (name: string, w: number, h: number) => Promise<void>; engine: Engine }
+interface ShootApi { ready: boolean; pose: (name: string, w: number, h: number) => Promise<void>; engine: Engine; experience?: Experience }
 declare global { interface Window { __tunnel?: ShootApi } }
 
-export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promise<Engine> {
+export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promise<Experience> {
   await loadHands();
   await document.fonts.load('700 40px "Barlow Condensed"').catch(() => []);
   const size = 4096, el = document.createElement("canvas"); el.width = el.height = size;
@@ -29,6 +29,9 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams): Promi
     ready: true, engine: e,
     pose: async (name, w, h) => { e.resize(w, h, 1); e.pose(POSES[name]); await e.renderer.compileAsync(e.world.scene, e.camera); e.draw(3); e.draw(3); },
   };
-  if (!q.has("shoot")) { const p = new Player(e.camera, canvas); e.onFrame = (dt) => p.update(dt); e.start(); }
-  return e;
+  e.resize();
+  const x = new Experience(e);
+  if (!q.has("shoot")) e.start();
+  window.__tunnel.experience = x;
+  return x;
 }

@@ -6,6 +6,7 @@ import { smaa } from "three/addons/tsl/display/SMAANode.js";
 import { flicker, time } from "./materials/light";
 import { Papers } from "./notes/papers";
 import { buildWorld, loadMaps, type World } from "./world/build";
+import { fieldOfView } from "./walk";
 import type { N } from "./tsl";
 
 export type Quality = "high" | "medium" | "low";
@@ -78,7 +79,9 @@ export class Engine {
     const cap = { high: 2, medium: 1.5, low: 1 }[this.quality];
     this.renderer.setPixelRatio(ratio ?? Math.min(window.devicePixelRatio, cap));
     this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix();
+    this.camera.aspect = w / Math.max(1, h);
+    if (ratio === undefined) this.camera.fov = fieldOfView(this.camera.aspect);
+    this.camera.updateProjectionMatrix();
     const d = this.renderer.getDrawingBufferSize(new THREE.Vector2()), k = this.quality === "high" ? 0.75 : 0.5;
     this.mirrorTarget.setSize(Math.max(4, Math.round(d.x * k)), Math.max(4, Math.round(d.y * k)));
   }
