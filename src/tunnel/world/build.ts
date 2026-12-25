@@ -8,6 +8,7 @@ import {
   tileMaterial, woodMaterial, type Maps,
 } from "../materials/surfaces";
 import { seeded } from "../random";
+import { FIXTURES } from "./fixtures";
 import { PRINTS, printTexture, signTexture } from "./prints";
 import { tableProps } from "./props";
 
@@ -28,16 +29,6 @@ export async function loadMaps(mirror: THREE.Texture): Promise<Maps> {
     map("wallN", false), map("wallS", false), map("floorL", false), map("tableFloor", false), map("tableWall", false),
   ]);
   return { floor, curb, paint, wood, wallN, wallS, floorL, tableFloor, tableWall, mirror };
-}
-
-/** Doors and grilles on the notes wall: left edge and size in metres. Notes can't go here. */
-export const FIXTURES: { kind: "door" | "grille"; x: number; y: number; w: number; h: number }[] = [];
-for (const s of [-1, 1]) {
-  for (let i = 0; i < 9; i++) {
-    const x = s * (9.6 + i * 16.4) + (i % 2) * 1.7;
-    FIXTURES.push({ kind: "grille", x, y: 1.46, w: 0.62, h: 0.72 });
-    if (i % 2 === 0) FIXTURES.push({ kind: "door", x: x + s * 5.3, y: 0, w: 1.04, h: 2.1 });
-  }
 }
 
 export interface World {

@@ -1,6 +1,7 @@
 import * as THREE from "three/webgpu";
 import { attribute, float, frontFacing, max, mix, mx_noise_float, normalize, positionGeometry, pow, select, smoothstep, sin, varying, vec2, vec3, vec4 } from "three/tsl";
 import type { NoteColor } from "@/lib/types";
+import { CELLS, type Paper } from "./paper";
 import { DIMS, NOTE_SIZE } from "../dims";
 import { decodeBake, shade, time, tunnelIrradiance } from "../materials/light";
 import { worldP } from "../materials/surfaces";
@@ -12,9 +13,6 @@ export const PAPER: Record<NoteColor, [number, number, number]> = {
   orange: [0.98, 0.44, 0.08], purple: [0.53, 0.40, 0.78], coral: [0.90, 0.14, 0.13], white: [0.86, 0.85, 0.80],
 };
 
-export interface Paper { x: number; y: number; z?: number; rot: number; lift: number; seed: number; color: NoteColor; cell: number }
-
-export const CELLS = 24;
 
 /** Every note on the wall: one draw for the paper, one for the shadows. */
 export class Papers {

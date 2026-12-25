@@ -26,6 +26,11 @@ export default defineConfig({
         "src/app/icon.tsx",
         "src/app/apple-icon.tsx",
         "src/components/**",
+        // Shaders and scene assembly need a GPU; tools/shoot.mjs renders them.
+        "src/tunnel/{boot,engine,tsl}.ts",
+        "src/tunnel/materials/**",
+        "src/tunnel/notes/papers.ts",
+        "src/tunnel/world/{build,prints,props}.ts",
         "**/*.d.ts",
       ],
       thresholds: {
