@@ -94,7 +94,7 @@ describe("sitemap", () => {
 
     const entries = await sitemap();
 
-    expect(entries).toHaveLength(9);
+    expect(entries).toHaveLength(10);
     expect(entries.some((entry) => entry.url.includes("/note/"))).toBe(false);
   });
 });

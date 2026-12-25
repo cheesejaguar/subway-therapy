@@ -4,6 +4,8 @@ import { generateText } from "ai";
 import { put, del } from "@vercel/blob";
 import { cookies } from "next/headers";
 import { GET, POST } from "./route";
+import { worldToWall } from "@/tunnel/dims";
+import { FIXTURES } from "@/tunnel/world/fixtures";
 import { createMockRequest, parseResponse } from "@/test/api-helpers";
 import { convexBackend, setRequestCookie, useConvex } from "@/test/fakes";
 import { canUserPostNote, getReporterHash } from "@/lib/session";
@@ -560,11 +562,11 @@ describe("POST /api/notes", () => {
   });
 
   it("should use provided position, clamped to the wall", async () => {
-    const response = await postNote({ kind: "text", text: "hi", color: "yellow", x: 12345, y: 6789 });
+    const response = await postNote({ kind: "text", text: "hi", color: "yellow", x: 150000, y: 6789 });
     const data = await parseResponse<PostResponse>(response);
 
     expect(response.status).toBe(200);
-    expect(data.note.x).toBe(12345);
+    expect(data.note.x).toBe(150000);
     expect(data.note.y).toBe(MAX_Y);
   });
 
@@ -582,6 +584,18 @@ describe("POST /api/notes", () => {
     expect(put).not.toHaveBeenCalled();
     expect(generateText).not.toHaveBeenCalled();
     await expect(canUserPostNote()).resolves.toEqual({ canPost: true });
+  });
+
+  it("refuses a spot covered by a door or vent before any paid work", async () => {
+    enableBlob();
+    const vent = FIXTURES[0];
+    const at = worldToWall(vent.x + vent.w / 2, vent.y + vent.h / 2);
+
+    const response = await postNote({ imageData: IMAGE_DATA, color: "yellow", x: at.x, y: at.y });
+
+    expect(response.status).toBe(400);
+    expect(put).not.toHaveBeenCalled();
+    expect(generateText).not.toHaveBeenCalled();
   });
 
   it("should allow placement with a small overlap", async () => {

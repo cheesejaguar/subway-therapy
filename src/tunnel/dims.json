@@ -1,0 +1,16 @@
+{
+  "_about": "Tunnel measurements in metres, solved from the 4.375in tile grid in a 2016 photograph. Shared by the Blender scripts and the engine.",
+  "tile": 0.111125,
+  "length": 304.8,
+  "width": 4.15,
+  "curb": 0.2,
+  "wallTop": 2.3336,
+  "beamBottom": 2.33,
+  "slab": 2.7,
+  "bay": 1.524,
+  "module": 6.096,
+  "slabJoint": 0.9144,
+  "jointZ0": 0.19,
+  "light": { "z": 2.28, "bottom": 2.2, "top": 2.31, "width": 0.4, "fixture": 1.2192 },
+  "table": { "x": 0, "z": 0.39, "w": 0.72, "d": 0.62, "h": 0.7 }
+}

@@ -20,12 +20,19 @@ export default defineConfig({
         "src/app/layout.tsx",
         "src/app/globals.css",
         "src/app/page.tsx",
+        "src/app/{demo,wall}/page.tsx",
         "src/app/admin/page.tsx",
         // Build-time image generation (verified via the build + smoke tests)
         "src/app/opengraph-image.tsx",
         "src/app/icon.tsx",
         "src/app/apple-icon.tsx",
         "src/components/**",
+        // Shaders and scene assembly need a GPU; tools/shoot.mjs renders them.
+        "src/tunnel/{boot,engine,experience,tsl}.ts",
+        "src/tunnel/audio/sound.ts",
+        "src/tunnel/materials/**",
+        "src/tunnel/notes/{papers,pixels,sheet,shelf}.ts",
+        "src/tunnel/world/{build,prints,props}.ts",
         "**/*.d.ts",
       ],
       thresholds: {
