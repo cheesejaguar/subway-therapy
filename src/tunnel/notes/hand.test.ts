@@ -38,6 +38,18 @@ describe("handwriting", () => {
     expect(drawn.map((d) => d.ch).join("").replace(/\s/g, "")).toBe("tellthem.");
   });
 
+  it("keeps joined scripts, accents and emoji whole", () => {
+    const words = fakeContext(); write(words.ctx, "שלום", 0, 0, 256, 3); expect(words.drawn.map((d) => d.ch)).toEqual(["שלום"]);
+    const arabic = fakeContext(); write(arabic.ctx, "سلام عليكم", 0, 0, 256, 3); expect(arabic.drawn.every((d) => d.ch.length > 3)).toBe(true);
+    const mixed = fakeContext(); write(mixed.ctx, "ok 👩‍👧 é", 0, 0, 256, 3); expect(mixed.drawn.map((d) => d.ch)).toContain("👩‍👧");
+  });
+
+  it("breaks a word that could never fit", () => {
+    const { ctx, drawn } = fakeContext(); write(ctx, "a".repeat(280), 0, 0, 256, 9);
+    expect(Math.max(...drawn.map((d) => d.x + d.px * 0.5))).toBeLessThan(262);
+    expect(Math.max(...drawn.map((d) => d.y))).toBeLessThan(256);
+  });
+
   it("writes short notes larger than long ones", () => {
     const a = fakeContext(), b = fakeContext();
     write(a.ctx, "HOPE", 0, 0, 256, 5);

@@ -5,13 +5,13 @@ import { DIMS, NOTE_SIZE } from "../dims";
 import { propMaterial } from "../materials/surfaces";
 import { PAPER } from "../notes/papers";
 import { seeded } from "../random";
-import type { N } from "../tsl";
+import { tex, type N } from "../tsl";
 
 const H = DIMS.table.h, Z = DIMS.table.z;
 
 /** Pads, loose notes and markers, scattered the way they are in the 2016 photograph. */
 export function tableProps(): THREE.Group {
-  const g = new THREE.Group();
+  const g = new THREE.Group(); g.name = "props";
   const r = seeded(2016);
   const blob = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   const d: N = (uv() as N).sub(0.5).abs().mul(2);
@@ -65,4 +65,17 @@ export function tableProps(): THREE.Group {
     shade(x, Z + z, 0.017, 0.142, a);
   }
   return g;
+}
+
+/** What's left on the table once you've posted: a card saying when to come back. */
+export function returnCard(): { mesh: THREE.Mesh; say: (lines: string[]) => void } {
+  const el = document.createElement("canvas"); el.width = 768; el.height = 480; const c = el.getContext("2d")!;
+  const t = new THREE.CanvasTexture(el); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const w = 0.2, h = 0.125, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), propMaterial(tex(t, uv()).rgb, 0.6));
+  m.rotation.x = -Math.PI / 2; m.position.set(0.02, H + 0.0022, Z + 0.1); m.name = "card"; m.visible = false;
+  return { mesh: m, say: (lines) => {
+    c.fillStyle = "#f3eee0"; c.fillRect(0, 0, 768, 480); c.fillStyle = "#1a1a1d"; c.textAlign = "center";
+    const px = 78; c.font = `${px}px "Nothing You Could Do"`;
+    lines.forEach((l, i) => c.fillText(l, 384, 240 + (i - (lines.length - 1) / 2) * px * 1.55 + px * 0.3, 700)); t.needsUpdate = true;
+  } };
 }

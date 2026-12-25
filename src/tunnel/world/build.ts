@@ -36,6 +36,8 @@ export interface World {
   /** Reflection-only copies, drawn into the mirror texture. */
   mirror: THREE.Scene;
   follow: (x: number) => void;
+  /** Pads and pens, and their reflection: put away once today's note is up. */
+  props: THREE.Object3D[];
 }
 
 const MODULES = Math.round(DIMS.length / DIMS.module);
@@ -119,5 +121,6 @@ export async function buildWorld(maps: Maps): Promise<World> {
   group.add(tableProps());
   scene.add(group);
   const twin = group.clone(); twin.scale.z = -1; mirror.add(twin);
-  return { scene, mirror, follow };
+  const props = [group, twin].flatMap((g) => g.getObjectByName("props") ?? []);
+  return { scene, mirror, follow, props };
 }

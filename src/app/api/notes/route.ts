@@ -1,3 +1,5 @@
+import { wallToWorld } from "@/tunnel/dims";
+import { onFixture } from "@/tunnel/world/fixtures";
 import { NextRequest, NextResponse } from "next/server";
 import { api, internal } from "../../../../convex/_generated/api";
 import {
@@ -265,6 +267,17 @@ export async function POST(request: NextRequest) {
       body.x != null && body.y != null
         ? { x: body.x, y: body.y }
         : findAvailablePosition();
+
+    // Doors and vents are part of the wall too.
+    if (body.x != null && body.y != null) {
+      const at = wallToWorld(position.x, position.y);
+      if (onFixture(at.x, at.y)) {
+        return noStoreJson(
+          { error: "There’s a door or a vent there. Please choose a different spot." },
+          400
+        );
+      }
+    }
 
     // Validate overlap BEFORE uploading or moderating, so a rejected
     // placement costs neither blob storage nor AI tokens.

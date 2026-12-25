@@ -37,6 +37,12 @@ function wrap(ctx: Ctx, text: string, width: number): string[] {
   return out;
 }
 
+/** Joined and right-to-left scripts have to be drawn a line at a time to come out right. */
+const JOINED = /[\u0590-\u08ff\u0900-\u109f\u1780-\u18af\ufb1d-\ufefc]/;
+const split = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+/** Letters as people see them, so accents and joined emoji stay whole. */
+const letters = (s: string): string[] => (split ? Array.from(split.segment(s), (g) => g.segment) : Array.from(s));
+
 /** Writes `text` into a square of `size` pixels at (x, y), filling the paper the way people do. */
 export function write(ctx: Ctx, text: string, x: number, y: number, size: number, seed: number, ink?: string): void {
   const r = seeded(seed), hand = HANDS[Math.floor(r() * HANDS.length)], pad = size * 0.09, room = size - pad * 2;
@@ -47,6 +53,15 @@ export function write(ctx: Ctx, text: string, x: number, y: number, size: number
     const wide = Math.max(...rows.map((l) => ctx.measureText(l).width));
     if (wide <= room && rows.length * px * hand.lead <= room * 0.9) break;
   }
+  // A word too long for any size breaks at the edge of the paper.
+  rows = rows.flatMap((row) => {
+    if (ctx.measureText(row).width <= room) return [row];
+    const parts: string[] = []; let part = "";
+    for (const ch of letters(row)) { if (part && ctx.measureText(part + ch).width > room) { parts.push(part); part = ch; } else part += ch; }
+    return [...parts, part];
+  });
+  const most = Math.max(1, Math.floor((size * 0.92) / (px * hand.lead)));
+  if (rows.length > most) { rows.length = most; }
   const lead = px * hand.lead, centred = text.length < 46 && r() < 0.72, slope = (r() - 0.55) * 0.05;
   let ty = y + (size - rows.length * lead) * (centred ? 0.5 : 0.36) + lead * 0.74;
   ctx.save();
@@ -58,7 +73,11 @@ export function write(ctx: Ctx, text: string, x: number, y: number, size: number
     const wide = ctx.measureText(row).width;
     let tx = x + (centred ? (size - wide) / 2 : pad) + (r() - 0.5) * px * 0.16;
     const x0 = tx;
-    for (const ch of row) {
+    if (JOINED.test(row)) {
+      ctx.save(); ctx.translate(x + (size - wide) / 2, ty); ctx.rotate(slope); ctx.fillText(row, 0, 0); ctx.strokeText(row, 0, 0); ctx.restore();
+      ty += lead; continue;
+    }
+    for (const ch of letters(row)) {
       ctx.save();
       ctx.translate(tx, ty + (tx - x0) * slope + (r() - 0.5) * px * 0.055);
       ctx.rotate((r() - 0.5) * 0.07 + slope);

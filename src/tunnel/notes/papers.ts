@@ -1,7 +1,7 @@
 import * as THREE from "three/webgpu";
-import { attribute, float, frontFacing, max, mix, mx_noise_float, normalize, positionGeometry, pow, select, smoothstep, sin, varying, vec2, vec3, vec4 } from "three/tsl";
+import { attribute, float, frontFacing, max, mix, mx_noise_float, normalize, positionGeometry, pow, select, smoothstep, sin, step, varying, vec2, vec3, vec4 } from "three/tsl";
 import type { NoteColor } from "@/lib/types";
-import { CELLS, type Paper } from "./paper";
+import { CELLS, SHARP, type Paper } from "./paper";
 import { DIMS, NOTE_SIZE } from "../dims";
 import { decodeBake, shade, time, tunnelIrradiance } from "../materials/light";
 import { worldP } from "../materials/surfaces";
@@ -25,10 +25,10 @@ export class Papers {
   private readonly b: THREE.InstancedBufferAttribute;
   private readonly c: THREE.InstancedBufferAttribute;
 
-  constructor(readonly capacity: number, atlas: THREE.Texture, wallLight: THREE.Texture) {
+  constructor(readonly capacity: number, atlas: THREE.Texture, sharp: THREE.Texture, wallLight: THREE.Texture) {
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     this.b = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
-    this.c = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
+    this.c = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
     const plane = new THREE.PlaneGeometry(1, 1, 3, 12), flat = new THREE.PlaneGeometry(1, 1, 1, 1);
     const make = (g: THREE.PlaneGeometry): THREE.InstancedBufferGeometry => {
       const i = new THREE.InstancedBufferGeometry();
@@ -39,7 +39,7 @@ export class Papers {
     };
     this.geo = make(plane); this.shadowGeo = make(flat);
 
-    const A: N = attribute("noteA", "vec4"), Bv: N = attribute("noteB", "vec4"), C: N = attribute("noteC", "vec2");
+    const A: N = attribute("noteA", "vec4"), Bv: N = attribute("noteB", "vec4"), C: N = attribute("noteC", "vec3");
     const lift = Bv.w, seed = C.y, S = NOTE_SIZE;
     const q: N = positionGeometry;
     const turn = (v: N): N => vec2(v.x.mul(A.w.cos()).sub(v.y.mul(A.w.sin())), v.x.mul(A.w.sin()).add(v.y.mul(A.w.cos())));
@@ -61,11 +61,11 @@ export class Papers {
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     m.positionNode = pos; m.fog = false; m.toneMapped = false;
     const cell: N = varying(C.x), colour: N = varying(Bv.xyz), tt: N = varying(t);
-    const cx: N = cell.mod(CELLS), cy = cell.div(CELLS).floor();
     const uv0: N = varying(vec2(q.x.add(0.5), q.y.add(0.5)));
-    const au = vec2(cx.add(uv0.x.mul(0.98).add(0.01)), float(CELLS - 1).sub(cy).add(uv0.y.mul(0.98).add(0.01))).div(CELLS);
+    const near: N = varying(C.z);
+    const place = (k: N, n: number): N => vec2(k.mod(n).add(uv0.x.mul(0.97).add(0.015)), float(n - 1).sub(k.div(n).floor()).add(uv0.y.mul(0.97).add(0.015))).div(n);
     const back = select(frontFacing, float(0), float(1)).toVar();
-    const ink: N = tex(atlas, au);
+    const ink: N = mix(tex(atlas, place(cell.add(0.01), CELLS)), tex(sharp, place(max(near, 0).add(0.01), SHARP)), step(-0.5, near));
     const p = worldP;
     const fibre = mx_noise_float(vec3(uv0.x.mul(90), uv0.y.mul(90), cell)).mul(0.03).add(1);
     const paper = colour.mul(fibre).mul(float(1).sub(tt.mul(0.03)));
@@ -104,7 +104,7 @@ export class Papers {
       const p = list[i], c = PAPER[p.color], k = 0.93 + 0.12 * ((p.seed * 7.31) % 1);
       this.a.setXYZW(i, p.x, p.y, p.z ?? 0, p.rot);
       this.b.setXYZW(i, c[0] * k, c[1] * k, c[2] * k, p.lift);
-      this.c.setXY(i, p.cell, p.seed);
+      this.c.setXYZ(i, p.cell, p.seed, p.sharp ?? -1);
     }
     this.a.needsUpdate = this.b.needsUpdate = this.c.needsUpdate = true;
     this.geo.instanceCount = this.shadowGeo.instanceCount = n;

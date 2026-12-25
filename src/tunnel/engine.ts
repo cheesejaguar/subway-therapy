@@ -43,11 +43,11 @@ export class Engine {
     this.mirrorTarget = new THREE.RenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality === "high" ? 4 : 0 });
   }
 
-  async init(atlas: THREE.Texture): Promise<void> {
+  async init(coarse: THREE.Texture, sharp: THREE.Texture): Promise<void> {
     await this.renderer.init();
     const maps = await loadMaps(this.mirrorTarget.texture);
     this.world = await buildWorld(maps);
-    this.papers = new Papers(4096, atlas, maps.wallN);
+    this.papers = new Papers(2048, coarse, sharp, maps.wallN);
     this.world.scene.add(this.papers.shadow, this.papers.mesh);
     this.world.mirror.add(this.papers.mirror);
 

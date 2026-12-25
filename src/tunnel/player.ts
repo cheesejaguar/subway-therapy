@@ -18,6 +18,10 @@ export class Player {
   onTap: ((x: number, y: number) => void) | null = null;
   /** Off while something else owns the view, such as writing a note. */
   enabled = true;
+  /** Where the feet are. The eye can lean away from here, over the table or in to a note. */
+  readonly body = { x: 0, z: 0 };
+  readonly lean = { x: 0, y: 0, z: 0 };
+  private readonly leant = { x: 0, y: 0, z: 0 };
   private vx = 0; private vz = 0; private step = 0; private gait = 0;
   private spinX = 0; private spinY = 0;
   private trip: Trip | null = null; private stuck = 0;
@@ -28,7 +32,7 @@ export class Player {
 
   constructor(private readonly camera: PerspectiveCamera, el: HTMLElement) {
     camera.rotation.reorder("YXZ");
-    this.yaw = camera.rotation.y; this.pitch = camera.rotation.x;
+    this.yaw = camera.rotation.y; this.pitch = camera.rotation.x; this.body.x = camera.position.x; this.body.z = camera.position.z;
     const on = <K extends keyof WindowEventMap>(t: Window | HTMLElement, k: K, f: (e: WindowEventMap[K]) => void): void => {
       t.addEventListener(k, f as EventListener); this.off.push(() => t.removeEventListener(k, f as EventListener));
     };
@@ -61,12 +65,14 @@ export class Player {
   private look(dx: number, dy: number): void { this.yaw += dx; this.pitch = Math.max(-1.2, Math.min(1.1, this.pitch + dy)); }
 
   go(trip: Trip): void { this.trip = { stops: [...trip.stops], face: trip.face }; this.stuck = 0; this.spinX = this.spinY = 0; }
+  /** Turns the head towards something without walking. */
+  face(yaw: number, pitch: number): void { this.go({ stops: [{ x: this.body.x, z: this.body.z }], face: { yaw, pitch } }); }
   get travelling(): boolean { return this.trip !== null; }
   halt(): void { this.trip = null; this.vx = this.vz = 0; this.spinX = this.spinY = 0; this.stick.x = this.stick.y = 0; }
 
   update(dt: number): void {
     const k = this.enabled ? this.keys : new Set<string>(), has = (...c: string[]): number => (c.some((q) => k.has(q)) ? 1 : 0);
-    const p = this.camera.position, ease = 1 - Math.exp(-dt * 9);
+    const p = this.body, ease = 1 - Math.exp(-dt * 9);
     let f = has("KeyW", "ArrowUp") - has("KeyS", "ArrowDown") + this.stick.y, s = has("KeyD") - has("KeyA") + this.stick.x;
     this.yaw += (has("ArrowLeft") - has("ArrowRight")) * dt * 1.5;
     const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
@@ -100,7 +106,9 @@ export class Player {
     const v = Math.hypot(this.vx, this.vz);
     this.gait += (Math.min(1, v / SPEED) - this.gait) * ease; this.step += Math.min(v, SPEED * 1.6) * dt * 4.3;
     const bob = this.calm ? 0 : this.gait;
-    p.y = EYE + Math.sin(this.step * 2) * 0.011 * bob;
+    const e = this.calm ? 1 : 1 - Math.exp(-dt * 5.5), l = this.leant, to = this.lean;
+    l.x += (to.x - l.x) * e; l.y += (to.y - l.y) * e; l.z += (to.z - l.z) * e;
+    this.camera.position.set(p.x + l.x, EYE + Math.sin(this.step * 2) * 0.011 * bob + l.y, p.z + l.z);
     this.camera.rotation.set(this.pitch, this.yaw, Math.sin(this.step) * 0.0022 * bob, "YXZ");
   }
 

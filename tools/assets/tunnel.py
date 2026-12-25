@@ -104,9 +104,9 @@ def pipes(M):
     a.box((.42, 2.2, .1), (.54, 2.292, .2), .005, 2)
     f = Mesh('flex', M['steel'])   # The loose armoured cable
     P = [(0, 2.255, .47), (.5, 2.225, .49), (1.0, 2.262, .455), (1.7, 2.215, .5), (2.4, 2.255, .46), (3.0, 2.235, .43), (3.62, 2.22, .40)]
-    f.tube(P, .0135, 9, step=.05)
+    f.tube(P, .0135, 9, caps=False, step=.05)
     P = [(3.86, 2.22, .40), (4.3, 2.215, .5), (4.9, 2.26, .47), (5.5, 2.23, .505), (L, 2.255, .47)]
-    f.tube(P, .0135, 9, step=.05)
+    f.tube(P, .0135, 9, caps=False, step=.05)
     d = Mesh('mainpipe', M['dark'])
     n = 24
     d.tube([(L * i / n, 2.12, 3.72) for i in range(n + 1)], .057, 20, caps=False)
@@ -282,7 +282,7 @@ def easel(M):
     return m, p
 
 # ---- Baking ------------------------------------------------------------------------
-def vertex_bake(objs, spp):
+def vertex_bake(objs, spp, wrap=False):
     s = bpy.context.scene; s.cycles.samples = max(16, int(spp * Q)); s.cycles.max_bounces = 8; s.cycles.diffuse_bounces = 8
     s.cycles.sample_clamp_indirect = 6; s.cycles.use_adaptive_sampling = False
     b = s.render.bake; b.use_pass_direct = b.use_pass_indirect = True; b.use_pass_color = False; b.target = 'VERTEX_COLORS'; b.margin = 0
@@ -293,7 +293,9 @@ def vertex_bake(objs, spp):
         n = len(me.loops); a = np.empty(n * 4, np.float32); at.data.foreach_get('color', a); a = a.reshape(n, 4)[:, :3]
         vi = np.empty(n, np.int32); me.loops.foreach_get('vertex_index', vi)
         no = np.empty(n * 3, np.float32); me.corner_normals.foreach_get('vector', no); no = np.round(no.reshape(n, 3) * 40).astype(np.int64)
-        co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); ck = np.round(co.reshape(-1, 3)[vi] * 5000).astype(np.int64)
+        co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co)
+        if wrap: co[0::3][np.abs(co[0::3] - L) < 1e-3] = 0   # Both ends of the module meet the next one, so they share their light.
+        ck = np.round(co.reshape(-1, 3)[vi] * 5000).astype(np.int64)
         _, inv = np.unique(np.c_[ck, no], axis=0, return_inverse=True); inv = inv.ravel()
         cnt = np.bincount(inv); a = np.stack([np.bincount(inv, a[:, k]) / cnt for k in range(3)], 1)[inv]
         print('SHOT', o.name, n, 'corners', round(time.time() - t, 1), 's  mean', a.mean(0).round(3), 'max', a.max().round(2), flush=True)
@@ -348,7 +350,7 @@ if what in ('module', 'all'):
     im = {o.name: image_bake(o, *r) for o, r in zip(sh[:3], ((192, 72, 1024), (192, 72, 1024), (192, 128, 1024)))}
     for n, a in im.items(): save(blur(a, 1.6), 'floorL' if n == 'floor' else n)
     todo = [sh[3]] + [o for o in ob if o.name != 'lens']
-    vertex_bake(todo, 384)
+    vertex_bake(todo, 384, True)
     export(todo + [o for o in ob if o.name == 'lens'], OUT + '/tunnel.glb')
 
 if what in ('set', 'all'):
