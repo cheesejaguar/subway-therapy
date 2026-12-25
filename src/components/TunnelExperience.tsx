@@ -42,7 +42,7 @@ export default function TunnelExperience({ demo }: { demo: boolean }) {
       } catch (error) { console.error("The tunnel couldn't open:", error); if (!gone) setBroken(true); }
     })();
     // Covers rotation, folding and unfolding, and the browser's bars coming and going.
-    const watch = new ResizeObserver(() => mine?.engine.resize());
+    const watch = new ResizeObserver(() => mine?.engine.resizeSoon());
     watch.observe(canvas);
     return () => { gone = true; watch.disconnect(); mine?.dispose(); };
   }, [demo]);

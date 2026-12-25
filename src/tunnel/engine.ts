@@ -75,6 +75,14 @@ export class Engine {
     this.resize();
   }
 
+  /**
+   * Changing a canvas's size wipes it. Doing that between frames shows a black
+   * one, so the change waits and happens right before the next frame is drawn.
+   */
+  resizeSoon(): void { this.stale = true; }
+  private stale = false;
+  private shape = "";
+
   resize(w = this.canvas.clientWidth, h = this.canvas.clientHeight, ratio?: number): void {
     const cap = { high: 2, medium: 1.5, low: 1 }[this.quality];
     this.renderer.setPixelRatio(ratio ?? Math.min(window.devicePixelRatio, cap));
@@ -108,7 +116,9 @@ export class Engine {
     this.renderer.setAnimationLoop(() => {
       if (!this.running) return;
       const t = performance.now(), dt = Math.min(0.05, (t - this.last) / 1000);
-      this.last = t; this.clock += dt; this.onFrame?.(dt, this.clock); this.draw(this.clock);
+      this.last = t; this.clock += dt;
+      if (this.stale) { this.stale = false; const now = `${this.canvas.clientWidth}x${this.canvas.clientHeight}@${window.devicePixelRatio}`; if (now !== this.shape) { this.shape = now; this.resize(); } }
+      this.onFrame?.(dt, this.clock); this.draw(this.clock);
     });
   }
 

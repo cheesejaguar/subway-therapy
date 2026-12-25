@@ -21,7 +21,12 @@ export const time = uniform(0);
 export const flicker = uniform(1);
 export const POSTER_PITCH = 1.42;
 
-export const decodeBake = (c: N): N => c.mul(c).mul(BAKE_SCALE);
+/**
+ * Stored light runs 0 to 1, but on edges thinner than a pixel the graphics chip
+ * reads past the end of it, to hundreds of thousands. That overflows, and the
+ * glow then blanks the whole frame, so it is held to its range here.
+ */
+export const decodeBake = (stored: N): N => { const c = clamp(stored, 0, 1) as N; return c.mul(c).mul(BAKE_SCALE); };
 
 /** Averages of the baked light, for surfaces seen in a reflection. */
 const wallGlow = (y: N): N => mix(float(0.3), float(0.52), smoothstep(0.1, 1.6, y)).mul(smoothstep(2.45, 2.0, y).mul(0.4).add(0.6));
@@ -53,14 +58,16 @@ export const tunnelRadiance: N = Fn(([p, r, rough]: N[]) => {
   const seen = mix(wall, vertical, smoothstep(soft.negate(), soft, tz.sub(ty))).toVar();
 
   // The light line hangs just under the beams.
-  const tl = float(L.bottom + 0.03).sub(p.y).div(max(r.y, 1e-4));
+  const drop = float(L.bottom + 0.03).sub(p.y);
+  // Beams and pipes sit above the lamps, and see none of them in a reflection.
+  const tl = max(drop, 0).div(max(r.y, 1e-4));
   const lz = p.z.add(r.z.mul(tl)), lx = p.x.add(r.x.mul(tl));
   const w = rough.mul(tl).mul(0.55).add(0.006);
   const z0 = L.z - 0.14, z1 = L.z + 0.26;
   const across = smoothstep(float(z0).sub(w), float(z0).add(w), lz).mul(smoothstep(float(z1).add(w), float(z1).sub(w), lz));
   const cell = abs(fract(lx.div(L.fixture)).sub(0.5)).mul(2);
   const gaps = float(1).sub(smoothstep(0.955, 0.985, cell).mul(smoothstep(0.09, 0.01, w)));
-  const lit = across.mul(gaps).mul(step(1e-3, r.y)).mul(min(float(1), float(0.4 / 0.55).div(w).mul(0.55).add(0.25)));
+  const lit = across.mul(gaps).mul(step(1e-3, r.y)).mul(step(0, drop)).mul(min(float(1), float(0.4 / 0.55).div(w).mul(0.55).add(0.25)));
   seen.assign(mix(seen, vec3(1, 0.985, 0.95).mul(LUM * 0.82), lit));
   return seen;
 });

@@ -64,6 +64,13 @@ export class Experience {
   leaveRoom(top: number, bottom: number): void { this.frame = { top, bottom }; }
   steer(x: number, y: number): void { this.player.stick.x = x; this.player.stick.y = y; }
 
+  /** Draws everything that is normally hidden once, unseen, so nothing stalls the first time it appears. */
+  warm(): void {
+    const hidden = [this.ring, this.card.mesh, this.sheet.group, this.sheet.veil], was = hidden.map((o) => o.visible);
+    this.ring.frustumCulled = this.card.mesh.frustumCulled = false; hidden.forEach((o) => { o.visible = true; });
+    this.engine.draw(0); hidden.forEach((o, i) => { o.visible = was[i]; });
+  }
+
   // ---- Telling the page
   subscribe = (f: () => void): (() => void) => { this.listeners.add(f); return () => this.listeners.delete(f); };
   private tell(s: Partial<Status>): void { this.status = { ...this.status, ...s }; this.listeners.forEach((f) => f()); }

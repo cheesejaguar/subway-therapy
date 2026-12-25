@@ -18,7 +18,8 @@ export interface Maps {
 const T = DIMS.tile;
 const basic = (color: N, faces: THREE.Side = THREE.FrontSide): THREE.MeshBasicNodeMaterial => {
   const m = new THREE.MeshBasicNodeMaterial({ side: faces });
-  m.colorNode = vec4(color, 1);
+  // The glow spreads whatever it is given, so nothing invalid may leave a surface.
+  m.colorNode = vec4((clamp as N)(color, 0, 64), 1);
   m.fog = false;
   m.toneMapped = false;
   return m;

@@ -34,6 +34,6 @@ export async function boot(canvas: HTMLCanvasElement, q: URLSearchParams, demo: 
       shelf.focus(wall.notes, c.x, c.y, c.z); e.papers.set(wall.notes); await e.renderer.compileAsync(e.world.scene, e.camera); e.draw(3); e.draw(3);
     },
   };
-  if (!q.has("shoot")) e.start();
+  if (!q.has("shoot")) { xp.warm(); e.start(); }
   return xp;
 }

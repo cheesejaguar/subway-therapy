@@ -76,7 +76,7 @@ export class Papers {
     // Light also soaks through, deepening the colour underneath.
     const through = paper.mul(paper).mul(wall).mul(0.55);
     const front = shade({ p, n: normal, albedo: face, light: wall.mul(turned).mul(1.28), rough: 0.7, f0: 0.02 });
-    m.colorNode = vec4(mix(front, through, back) as N, 1);
+    m.colorNode = vec4((mix(front, through, back) as N).clamp(0, 64), 1);
     this.mesh = new THREE.Mesh(this.geo, m);
     this.mirror = new THREE.Mesh(this.geo, m);
     this.mirror.scale.z = -1;
