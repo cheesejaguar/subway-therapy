@@ -1,7 +1,7 @@
 import * as THREE from "three/webgpu";
 import { attribute, float, frontFacing, max, mix, mx_noise_float, normalize, positionGeometry, pow, select, smoothstep, sin, step, varying, vec2, vec3, vec4 } from "three/tsl";
 import type { NoteColor } from "@/lib/types";
-import { CELLS, SHARP, type Paper } from "./paper";
+import { COARSE, SHARP, type Paper } from "./paper";
 import { DIMS, NOTE_SIZE } from "../dims";
 import { decodeBake, shade, time, tunnelIrradiance } from "../materials/light";
 import { worldP } from "../materials/surfaces";
@@ -63,9 +63,10 @@ export class Papers {
     const cell: N = varying(C.x), colour: N = varying(Bv.xyz), tt: N = varying(t);
     const uv0: N = varying(vec2(q.x.add(0.5), q.y.add(0.5)));
     const near: N = varying(C.z);
-    const place = (k: N, n: number): N => vec2(k.mod(n).add(uv0.x.mul(0.97).add(0.015)), float(n - 1).sub(k.div(n).floor()).add(uv0.y.mul(0.97).add(0.015))).div(n);
+    // Sheets are stored top row first, so the paper's top edge is the lower number.
+    const place = (k: N, n: number): N => vec2(k.mod(n).add(uv0.x.mul(0.97).add(0.015)), k.div(n).floor().add(float(1).sub(uv0.y).mul(0.97).add(0.015))).div(n);
     const back = select(frontFacing, float(0), float(1)).toVar();
-    const ink: N = mix(tex(atlas, place(cell.add(0.01), CELLS)), tex(sharp, place(max(near, 0).add(0.01), SHARP)), step(-0.5, near));
+    const ink: N = mix(tex(atlas, place(max(cell, 0).add(0.01), COARSE)).mul(vec4(1, 1, 1, step(-0.5, cell))), tex(sharp, place(max(near, 0).add(0.01), SHARP)), step(-0.5, near));
     const p = worldP;
     const fibre = mx_noise_float(vec3(uv0.x.mul(90), uv0.y.mul(90), cell)).mul(0.03).add(1);
     const paper = colour.mul(fibre).mul(float(1).sub(tt.mul(0.03)));
@@ -96,6 +97,13 @@ export class Papers {
     this.shadow = new THREE.Mesh(this.shadowGeo, sm);
     this.shadow.renderOrder = 1; this.mesh.renderOrder = 2;
     for (const o3 of [this.mesh, this.mirror, this.shadow]) o3.frustumCulled = false;
+  }
+
+  /** Only where each note's writing is; much less to send than `set`. */
+  mark(list: Paper[]): void {
+    const n = Math.min(list.length, this.capacity);
+    for (let i = 0; i < n; i++) this.c.setXYZ(i, list[i].cell, list[i].seed, list[i].sharp ?? -1);
+    this.c.needsUpdate = true;
   }
 
   set(list: Paper[]): void {

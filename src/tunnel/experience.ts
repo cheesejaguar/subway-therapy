@@ -48,7 +48,7 @@ export class Experience {
     this.player = new Player(engine.camera, engine.canvas);
     this.player.onTap = (x, y) => this.tap(x, y);
     this.listenForInk(engine.canvas);
-    wall.onChange = () => void this.hang(); shelf.onReady = () => this.engine.papers.set(this.wall.notes);
+    wall.onChange = () => this.hang();
     const start = { ...this.player.body };
     engine.onFrame = (dt, now) => {
       this.player.update(dt); engine.camera.updateMatrixWorld();
@@ -56,7 +56,8 @@ export class Experience {
       this.hold(dt);
       const g = this.glow as unknown as { value: number }; g.value *= Math.exp(-dt * (this.player.travelling ? 0.8 : 5)); this.ring.visible = g.value > 0.02;
       if (!this.status.moved && Math.hypot(this.player.body.x - start.x, this.player.body.z - start.z) > 0.8) this.tell({ moved: true });
-      if (now - this.seen > 0.25) { this.seen = now; const c = engine.camera.position; wall.visit(c.x); if (shelf.focus(wall.notes, c.x, c.y, c.z)) engine.papers.set(wall.notes); }
+      if (now - this.seen > 0.25) { this.seen = now; const c = engine.camera.position; wall.visit(c.x); if (shelf.look(wall.notes, c.x, c.y, c.z)) engine.papers.mark(wall.notes); }
+      if (shelf.work(wall.notes)) engine.papers.mark(wall.notes);
     };
     void this.refresh();
   }
@@ -64,11 +65,20 @@ export class Experience {
   leaveRoom(top: number, bottom: number): void { this.frame = { top, bottom }; }
   steer(x: number, y: number): void { this.player.stick.x = x; this.player.stick.y = y; }
 
-  /** Draws everything that is normally hidden once, unseen, so nothing stalls the first time it appears. */
-  warm(): void {
+  /**
+   * Gets everything ready before the tunnel is shown, including things that are
+   * hidden at first, so nothing stalls the first time it appears.
+   */
+  async warm(progress: (part: number) => void = () => {}): Promise<void> {
     const hidden = [this.ring, this.card.mesh, this.sheet.group, this.sheet.veil], was = hidden.map((o) => o.visible);
     this.ring.frustumCulled = this.card.mesh.frustumCulled = false; hidden.forEach((o) => { o.visible = true; });
-    this.engine.draw(0); hidden.forEach((o, i) => { o.visible = was[i]; });
+    const c = this.engine.camera.position; this.shelf.look(this.wall.notes, c.x, c.y, c.z, true);
+    // The nearest few hundred now; the rest are written in as you arrive.
+    const enough = Math.max(0, this.shelf.waiting - 320), all = Math.max(1, this.shelf.waiting - enough);
+    for (let left = this.shelf.waiting; left > enough; left = this.shelf.waiting) { this.shelf.work(this.wall.notes, 24); progress(0.3 * (1 - (left - enough) / all)); await new Promise((r) => setTimeout(r, 0)); }
+    this.shelf.begin(this.engine.renderer); this.sheet.begin(this.engine.renderer); this.engine.papers.set(this.wall.notes);
+    await this.engine.prepare((k) => progress(0.3 + 0.65 * k));
+    this.engine.draw(0); hidden.forEach((o, i) => { o.visible = was[i]; }); progress(1);
   }
 
   // ---- Telling the page
@@ -79,7 +89,7 @@ export class Experience {
   private showDraft(): void { const d = this.draft; if (d) this.sheet.draw(d); this.tell({ draft: d && { color: d.color, ink: d.ink, text: d.text, empty: d.empty } }); }
 
   async refresh(): Promise<void> { const s = await this.wall.session(); this.step({ type: "session", ...s }); }
-  private async hang(): Promise<void> { await this.shelf.file(this.wall.notes); const c = this.engine.camera.position; this.shelf.focus(this.wall.notes, c.x, c.y, c.z); this.engine.papers.set(this.wall.notes); }
+  private hang(): void { const c = this.engine.camera.position; this.shelf.look(this.wall.notes, c.x, c.y, c.z, true); this.engine.papers.set(this.wall.notes); }
 
   private dressTable(): void {
     const { spent, wait } = this.status.ritual, busy = this.status.ritual.stage === "send";
@@ -127,7 +137,7 @@ export class Experience {
     on("pointermove", (e) => {
       if (e.pointerId !== this.pen || !this.draft) return;
       for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const p = at(q, 0.02); if (p) this.draft.move(Math.min(0.995, Math.max(0.005, p.x)), Math.min(0.995, Math.max(0.005, p.y)), q.timeStamp, q.pointerType === "pen" ? q.pressure : 0.5); }
-      this.sheet.draw(this.draft);
+      this.sheet.extend(this.draft);
     });
     const up = (e: PointerEvent): void => { if (e.pointerId === this.pen) { this.pen = null; this.draft?.up(); this.showDraft(); } };
     on("pointerup", up); on("pointercancel", up);
@@ -232,5 +242,5 @@ export class Experience {
   private overTable(x: number, y: number): boolean { return this.padUnder(x, y) !== undefined; }
   private padUnder(x: number, y: number): NoteColor | undefined { this.aimRay(x, y); return this.rays.intersectObjects(this.pads(), false)[0]?.object.userData.pad; }
 
-  dispose(): void { this.off.forEach((f) => f()); this.listeners.clear(); this.player.dispose(); this.wall.dispose(); this.engine.dispose(); }
+  dispose(): void { this.off.forEach((f) => f()); this.listeners.clear(); this.player.dispose(); this.wall.dispose(); this.shelf.dispose(); this.sheet.dispose(); this.engine.dispose(); }
 }

@@ -1,7 +1,7 @@
 import * as THREE from "three/webgpu";
 import {
   abs, attribute, cameraPosition, clamp, float, floor, fract, fwidth, hash, max, min, mix, mx_noise_float, normalWorld,
-  normalize, positionGeometry, positionWorld, pow, screenUV, sign, smoothstep, step, vec2, vec3, vec4,
+  normalize, positionGeometry, positionWorld, pow, screenUV, sign, smoothstep, step, uniform, vec2, vec3, vec4,
 } from "three/tsl";
 import { DIMS } from "../dims";
 import { tex, type N } from "../tsl";
@@ -160,20 +160,22 @@ const triplanar = (map: THREE.Texture, p: N, n: N, scale: number): N => {
 
 /** Thick, many-times-repainted steel: lumps, chips to dark primer, grime in the corners. */
 export function paintMaterial(maps: Maps, tint: [number, number, number], opts: { rough?: number; wear?: number; bump?: number; gain?: number } = {}): THREE.MeshBasicNodeMaterial {
+  // Settings are passed in rather than written in, so every painted thing shares one shader.
+  const paint: N = uniform(new THREE.Vector3(...tint)), set: N = uniform(new THREE.Vector4(opts.rough ?? 0.34, opts.wear ?? 1, opts.bump ?? 0.05, opts.gain ?? 1));
   const p = worldP, n0 = worldN;
   const t = triplanar(maps.paint, p, n0, 1.1);
-  const light = baked().mul(opts.gain ?? 1);
-  const lumps = vec3(mx_noise_float(p.mul(38)), mx_noise_float(p.mul(38).add(17)), mx_noise_float(p.mul(38).add(31))).mul(opts.bump ?? 0.05)
+  const light = baked().mul(set.w);
+  const lumps = vec3(mx_noise_float(p.mul(38)), mx_noise_float(p.mul(38).add(17)), mx_noise_float(p.mul(38).add(31))).mul(set.z)
     .mul(smoothstep(0.02, 0.002, footprint(p.x).add(footprint(p.z))));
   const n = normalize(n0.add(lumps).add(vec3(t.g.sub(0.5), 0, t.b.sub(0.5)).mul(0.3)));
   const grime = mx_noise_float(p.mul(vec3(1.3, 2.4, 1.1))).mul(0.5).add(0.5);
   const streak = mx_noise_float(p.mul(vec3(5, 31, 2.2))).mul(0.09).add(1);
   const fine = mx_noise_float(p.mul(vec3(23, 30, 23))).add(mx_noise_float(p.mul(71)).mul(0.5));
-  const chip = smoothstep(0.62, 0.72, fine.mul(0.62).add(grime.mul(0.34))).mul(opts.wear ?? 1);
-  let albedo: N = vec3(...tint).mul(t.r.sub(0.5).mul(0.42).add(1)).mul(mix(float(0.74), float(1.05), grime)).mul(streak);
+  const chip = smoothstep(0.62, 0.72, fine.mul(0.62).add(grime.mul(0.34))).mul(set.y);
+  let albedo: N = paint.mul(t.r.sub(0.5).mul(0.42).add(1)).mul(mix(float(0.74), float(1.05), grime)).mul(streak);
   albedo = mix(albedo.mul(vec3(0.68, 0.62, 0.53)), albedo, crevice(light));
   albedo = mix(albedo, vec3(0.055, 0.045, 0.036), chip.mul(0.85));
-  return basic(shade({ p, n, albedo, light, rough: mix(float(opts.rough ?? 0.34), float(0.8), chip), f0: 0.045, occlusion: crevice(light) }));
+  return basic(shade({ p, n, albedo, light, rough: mix(set.x, float(0.8), chip), f0: 0.045, occlusion: crevice(light) }));
 }
 
 export function curbMaterial(maps: Maps): THREE.MeshBasicNodeMaterial {
@@ -200,14 +202,14 @@ export function lensMaterial(): THREE.MeshBasicNodeMaterial {
 }
 
 export function metalMaterial(kind: "alu" | "steel"): THREE.MeshBasicNodeMaterial {
-  const p = worldP, light = baked();
-  const brush = mx_noise_float(p.mul(kind === "alu" ? vec3(5, 260, 420) : vec3(60)));
+  const alu: N = uniform(kind === "alu" ? 1 : 0), p = worldP, light = baked();
+  const brush = mx_noise_float(p.mul(mix(vec3(60), vec3(5, 260, 420), alu)));
   const n = normalize(worldN.add(vec3(0, brush.mul(0.02), brush.mul(0.05))));
   const smudge = mx_noise_float(p.mul(vec3(9, 9, 13))).mul(0.5).add(0.5);
   const scratch = smoothstep(0.74, 0.8, mx_noise_float(vec3(p.x.mul(9).add(p.z.mul(40)), p.z.mul(150), p.y))).mul(0.16);
-  const base = kind === "alu" ? vec3(0.50, 0.51, 0.52) : vec3(0.34, 0.335, 0.325);
+  const base = mix(vec3(0.34, 0.335, 0.325), vec3(0.50, 0.51, 0.52), alu);
   const albedo = base.mul(float(0.92).add(brush.mul(0.05)).add(scratch).sub(smudge.mul(0.08)));
-  return basic(shade({ p, n, albedo, light, rough: mix(float(0.30), float(0.46), smudge), f0: kind === "alu" ? 0.16 : 0.3, occlusion: crevice(light) }));
+  return basic(shade({ p, n, albedo, light, rough: mix(float(0.30), float(0.46), smudge), f0: mix(float(0.3), float(0.16), alu), occlusion: crevice(light) }));
 }
 
 export function woodMaterial(maps: Maps): THREE.MeshBasicNodeMaterial {
@@ -221,16 +223,16 @@ export function woodMaterial(maps: Maps): THREE.MeshBasicNodeMaterial {
 }
 
 export function plainMaterial(color: [number, number, number], rough: number, bump = 0): THREE.MeshBasicNodeMaterial {
-  const p = worldP, light = baked();
-  const grain = vec3(mx_noise_float(p.mul(520)), mx_noise_float(p.mul(520).add(9)), mx_noise_float(p.mul(520).add(23))).mul(bump).mul(smoothstep(0.0012, 0.0004, footprint(p.x).add(footprint(p.z))));
+  const tint: N = uniform(new THREE.Vector3(...color)), set: N = uniform(new THREE.Vector2(rough, bump)), p = worldP, light = baked();
+  const grain = vec3(mx_noise_float(p.mul(520)), mx_noise_float(p.mul(520).add(9)), mx_noise_float(p.mul(520).add(23))).mul(set.y).mul(smoothstep(0.0012, 0.0004, footprint(p.x).add(footprint(p.z))));
   const tone = mx_noise_float(p.mul(14)).mul(0.08).add(1);
-  return basic(shade({ p, n: normalize(worldN.add(grain)), albedo: vec3(...color).mul(tone), light, rough, f0: 0.045, occlusion: crevice(light) }));
+  return basic(shade({ p, n: normalize(worldN.add(grain)), albedo: tint.mul(tone), light, rough: set.x, f0: 0.045, occlusion: crevice(light) }));
 }
 
 /** A printed sheet (poster or sign) behind the baked light of its frame. */
 export function printMaterial(map: THREE.Texture, glass: number, origin: [number, number], size: [number, number]): THREE.MeshBasicNodeMaterial {
-  const p = worldP, light = baked();
-  return basic(shade({ p, n: worldN, albedo: (tex(map, (positionGeometry as N).xy.sub(vec2(...origin)).div(vec2(...size))) as N).rgb.mul(0.85), light, rough: 0.05, f0: glass, occlusion: 1 }));
+  const at: N = uniform(new THREE.Vector4(...origin, ...size)), shine: N = uniform(glass), p = worldP, light = baked();
+  return basic(shade({ p, n: worldN, albedo: (tex(map, (positionGeometry as N).xy.sub(at.xy).div(at.zw)) as N).rgb.mul(0.85), light, rough: 0.05, f0: shine, occlusion: 1 }));
 }
 
 /** Loose things on the table: lit by the lamp line directly. */

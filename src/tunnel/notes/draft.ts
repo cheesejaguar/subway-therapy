@@ -45,7 +45,7 @@ export class Draft {
   get empty(): boolean { return !this.text.trim() && this.strokes.length === 0; }
   setText(t: string): void { this.text = t.slice(0, MAX_TEXT_LENGTH); }
 
-  down(x: number, y: number, at: number): void { this.live = { ink: this.ink, points: [{ x, y, w: PEN }] }; this.last = at; this.strokes.push(this.live); }
+  down(x: number, y: number, at: number): void { this.live = { ink: this.ink, points: [{ x, y, w: PEN }] }; this.last = at; this.tail = 0; this.strokes.push(this.live); }
   move(x: number, y: number, at: number, pressure = 0.5): void {
     const s = this.live; if (!s) return;
     const p = s.points[s.points.length - 1], d = Math.hypot(x - p.x, y - p.y); if (d < 0.0025) return;
@@ -62,6 +62,17 @@ export class Draft {
     if (paper) { c.fillStyle = paper; c.fillRect(0, 0, size, size); }
     if (this.text.trim()) write(c, this.text.trim(), 0, 0, size, handSeed(this.text, this.color), this.strokes.length ? INK_COLORS[this.ink] : undefined);
     paintStrokes(c, this.strokes, 0, 0, size);
+  }
+
+  private tail = 0;
+  /** Paints only what was added to the line since last time, and says where. */
+  paintTail(c: Ctx, size: number): { x: number; y: number; w: number; h: number } | null {
+    const s = this.live; if (!s) return null;
+    const from = Math.max(0, Math.min(this.tail, s.points.length) - 3), part = s.points.slice(from); this.tail = s.points.length;
+    paintStrokes(c, [{ ink: s.ink, points: part }], 0, 0, size);
+    const pad = 4 + PEN * size * 1.3, xs = part.map((p) => p.x * size), ys = part.map((p) => p.y * size);
+    const x = Math.max(0, Math.floor(Math.min(...xs) - pad)), y = Math.max(0, Math.floor(Math.min(...ys) - pad));
+    return { x, y, w: Math.min(size, Math.ceil(Math.max(...xs) + pad)) - x, h: Math.min(size, Math.ceil(Math.max(...ys) + pad)) - y };
   }
 
   /** Words alone are sent as words; anything drawn is sent as a picture that describes itself. */

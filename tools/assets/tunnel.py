@@ -326,7 +326,8 @@ def export(objs, path):
     for o in objs: o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_yup=True, export_apply=False, export_materials='NONE',
                               export_normals=True, export_texcoords=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, export_animations=False)
-    print('SHOT wrote', path, os.path.getsize(path) // 1024, 'KB', flush=True)
+    import gzip; open(path + '.gz', 'wb').write(gzip.compress(open(path, 'rb').read(), 9, mtime=0))
+    print('SHOT wrote', path, os.path.getsize(path) // 1024, 'KB,', os.path.getsize(path + '.gz') // 1024, 'KB compressed', flush=True)
 
 def copies(objs, span):
     for k in range(-span, span + 1):

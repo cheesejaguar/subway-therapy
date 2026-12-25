@@ -11,6 +11,7 @@ import "@fontsource/gaegu/400.css";
 import "@fontsource/just-me-again-down-here/400.css";
 import "@fontsource/swanky-and-moo-moo/400.css";
 import ThumbStick from "@/components/ThumbStick";
+import Arrival from "@/components/tunnel/Arrival";
 import Reader from "@/components/tunnel/Reader";
 import WritingDesk from "@/components/tunnel/WritingDesk";
 import { Button } from "@/components/tunnel/ui";
@@ -24,6 +25,7 @@ export default function TunnelExperience({ demo }: { demo: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [tunnel, setTunnel] = useState<Experience | null>(null);
   const [broken, setBroken] = useState(false);
+  const [part, setPart] = useState(0);
   const touch = useSyncExternalStore(watchTouch, () => window.matchMedia(COARSE).matches, () => false);
   const status = useSyncExternalStore<Status | null>(tunnel ? tunnel.subscribe : never, () => tunnel?.status ?? null, () => null);
   const [told, setTold] = useState(0);
@@ -36,8 +38,9 @@ export default function TunnelExperience({ demo }: { demo: boolean }) {
       try {
         const { boot } = await import("@/tunnel/boot");
         if (gone) return;
-        const x = await boot(canvas, new URLSearchParams(window.location.search), demo);
+        const x = await boot(canvas, new URLSearchParams(window.location.search), demo, (k) => { if (!gone) setPart(k); });
         if (gone) { x.dispose(); return; }
+        x.engine.onLost = () => { if (!gone) setBroken(true); };
         mine = x; setTunnel(x);
       } catch (error) { console.error("The tunnel couldn't open:", error); if (!gone) setBroken(true); }
     })();
@@ -65,7 +68,8 @@ export default function TunnelExperience({ demo }: { demo: boolean }) {
 
   return (
     <div className="fixed inset-0 h-dvh w-dvw select-none overflow-hidden overscroll-none bg-black">
-      <canvas ref={canvasRef} className={`absolute inset-0 block h-full w-full touch-none transition-opacity duration-1000 ${tunnel ? "opacity-100" : "opacity-0"}`} aria-label="The 14th Street tunnel, with sticky notes on the wall beside a small table and two chairs" />
+      {!broken && <Arrival part={part} open={tunnel !== null} />}
+      <canvas ref={canvasRef} className={`absolute inset-0 block h-full w-full touch-none transition-opacity duration-700 ${tunnel ? "opacity-100" : "opacity-0"}`} aria-label="The 14th Street tunnel, with sticky notes on the wall beside a small table and two chairs" />
 
       <p className="pointer-events-none absolute inset-x-0 bottom-0 text-balance bg-linear-to-t from-black/70 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-8 text-center text-[11px] text-white/80 transition-opacity" style={{ opacity: walking ? 1 : 0 }}>
         Unofficial concept, inspired by Matthew “Levee” Chavez’s Subway Therapy.{demo && " Sample notes."}
@@ -73,12 +77,13 @@ export default function TunnelExperience({ demo }: { demo: boolean }) {
 
       {broken && (
         <div className="absolute inset-0 grid place-content-center gap-4 px-8 text-center text-white">
-          <p>The tunnel needs 3D graphics, and this browser couldn’t start them.</p>
+          <p className="text-balance">The tunnel’s 3D graphics stopped working. Reloading usually brings it back.</p>
+          <button type="button" className="touch-target rounded-full bg-[#f4dc4c] px-5 py-2 font-semibold text-[#17171a]" onClick={() => window.location.reload()}>Reload</button>
           <Link className="underline underline-offset-4" href="/">Open the flat wall instead</Link>
         </div>
       )}
 
-      {tunnel && status && (
+      {tunnel && status && !broken && (
         <>
           {touch && walking && <ThumbStick onMove={steer} onTap={tap} />}
           <p className="pointer-events-none absolute inset-x-6 top-[calc(env(safe-area-inset-top)+20px)] text-balance text-center text-[15px] text-white transition-opacity duration-500" style={{ textShadow: "0 1px 4px rgb(0 0 0 / .9)", opacity: hint && !toast ? 1 : 0 }} aria-live="polite">{hint}</p>

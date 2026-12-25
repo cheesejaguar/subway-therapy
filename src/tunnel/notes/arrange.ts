@@ -2,7 +2,7 @@ import type { NoteColor } from "@/lib/types";
 import { DIMS } from "../dims";
 import { seeded } from "../random";
 import { onFixture } from "../world/fixtures";
-import { CELLS, type Paper } from "./paper";
+import type { Paper } from "./paper";
 
 const COLOURS: NoteColor[] = ["yellow", "pink", "blue", "green", "yellow", "pink", "blue", "green", "orange", "yellow", "purple"];
 
@@ -19,7 +19,7 @@ export function arrange(count: number): Paper[] {
     if (onFixture(px, py)) continue;
     taken.add(id);
     const lean = r() < 0.12 ? 0.32 : 0.13;
-    out.push({ x: px, y: py, rot: (r() + r() - 1) * lean, lift: 0.004 + Math.pow(r(), 1.7) * 0.026, seed: r(), color: COLOURS[Math.floor(r() * COLOURS.length)], cell: out.length % (CELLS * CELLS) });
+    out.push({ x: px, y: py, rot: (r() + r() - 1) * lean, lift: 0.004 + Math.pow(r(), 1.7) * 0.026, seed: r(), color: COLOURS[Math.floor(r() * COLOURS.length)], cell: -1 });
   }
   
   return out;

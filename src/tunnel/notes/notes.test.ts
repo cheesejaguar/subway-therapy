@@ -77,6 +77,18 @@ describe("a draft", () => {
     d.up(); d.move(0.9, 0.9, 999); expect(d.strokes[0].points.at(-1)!.y).toBe(0.1);
   });
 
+  it("adds only the end of the line while drawing, and never leaves a gap", () => {
+    const at: number[][] = [], c = new Proxy({} as Record<string, unknown>, { get: (t, k: string) => (k === "moveTo" || k === "lineTo" ? (x: number, y: number) => at.push([x, y]) : k === "quadraticCurveTo" ? (_a: number, _b: number, x: number, y: number) => at.push([x, y]) : t[k] ?? (() => {})), set: () => true }) as unknown as CanvasRenderingContext2D;
+    const d = new Draft("yellow"); expect(d.paintTail(c, 100)).toBeNull(); d.down(0.1, 0.5, 0); d.paintTail(c, 100); let end = 0.1;
+    for (let i = 1; i < 30; i++) {
+      d.move(0.1 + i * 0.025, 0.5, i * 16); at.length = 0; const r = d.paintTail(c, 100)!;
+      expect(Math.min(...at.map((q) => q[0]))).toBeLessThanOrEqual(end * 100 + 1e-6); end = 0.1 + i * 0.025;
+      expect(Math.max(...at.map((q) => q[0]))).toBeCloseTo(end * 100);
+      for (const [x, y] of at) { expect(x).toBeGreaterThanOrEqual(r.x); expect(x).toBeLessThanOrEqual(r.x + r.w); expect(y).toBeGreaterThanOrEqual(r.y); expect(y).toBeLessThanOrEqual(r.y + r.h); }
+      expect(r.w).toBeLessThan(25);
+    }
+  });
+
   it("takes back lines first, then words", () => {
     const d = new Draft("yellow"); d.setText("one two"); d.down(0.5, 0.5, 0); d.up();
     d.undo(); expect(d.strokes).toHaveLength(0); d.undo(); expect(d.text).toBe("one"); d.undo(); expect(d.empty).toBe(true);

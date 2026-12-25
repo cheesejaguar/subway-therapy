@@ -29,7 +29,7 @@ export default defineConfig({
         // Shaders and scene assembly need a GPU; tools/shoot.mjs renders them.
         "src/tunnel/{boot,engine,experience,tsl}.ts",
         "src/tunnel/materials/**",
-        "src/tunnel/notes/{papers,sheet,shelf}.ts",
+        "src/tunnel/notes/{papers,pixels,sheet,shelf}.ts",
         "src/tunnel/world/{build,prints,props}.ts",
         "**/*.d.ts",
       ],

@@ -1,11 +1,12 @@
 import * as THREE from "three/webgpu";
-import { clamp, float, frontFacing, max, mix, mx_noise_float, normalWorld, positionGeometry, positionWorld, pow, select, texture, uniform, uv, vec3, vec4 } from "three/tsl";
+import { clamp, float, frontFacing, max, mix, mx_noise_float, normalWorld, positionGeometry, positionWorld, pow, select, texture, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import type { NoteColor } from "@/lib/types";
 import { NOTE_SIZE } from "../dims";
 import { tunnelIrradiance } from "../materials/light";
 import type { N } from "../tsl";
 import type { Draft } from "./draft";
 import { PAPER } from "./papers";
+import { Pixels } from "./pixels";
 
 /** Where the held note should be, relative to the eye. */
 export interface Pose { p: THREE.Vector3; q: THREE.Quaternion; curl: number }
@@ -16,8 +17,7 @@ export class Sheet {
   readonly mesh: THREE.Mesh;
   /** Dims the tunnel while you write. */
   readonly veil: THREE.Mesh;
-  private readonly texture: THREE.CanvasTexture;
-  private readonly c: CanvasRenderingContext2D;
+  private readonly pixels: Pixels;
   private readonly colour = uniform(new THREE.Vector3(1, 1, 1));
   private readonly curl = uniform(0); private readonly dim = uniform(0);
   private readonly now: Pose = { p: new THREE.Vector3(), q: new THREE.Quaternion(), curl: 0 };
@@ -27,13 +27,12 @@ export class Sheet {
   veiled = false;
 
   constructor(readonly size = 768) {
-    const el = document.createElement("canvas"); el.width = el.height = size; this.c = el.getContext("2d")!;
-    this.texture = new THREE.CanvasTexture(el); this.texture.colorSpace = THREE.SRGBColorSpace; this.texture.anisotropy = 8; this.texture.minFilter = THREE.LinearMipmapLinearFilter;
+    this.pixels = new Pixels(size, size, 4);
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), q: N = positionGeometry;
     const t: N = max(float(0.5).sub(q.y.div(NOTE_SIZE)).sub(0.2), 0).div(0.8);
     m.positionNode = vec3(q.x, q.y, (this.curl as N).mul(pow(t, 2.1)));
     const n: N = (normalWorld as N).mul(select(frontFacing, float(1), float(-1)));
-    const ink: N = texture(this.texture, uv()), paper: N = (this.colour as N).mul(mx_noise_float(vec3((uv() as N).mul(90), 1)).mul(0.03).add(1));
+    const ink: N = texture(this.pixels.texture, vec2((uv() as N).x, float(1).sub((uv() as N).y))), paper: N = (this.colour as N).mul(mx_noise_float(vec3((uv() as N).mul(90), 1)).mul(0.03).add(1));
     // Never darker than you could comfortably write on.
     const light: N = clamp(tunnelIrradiance(positionWorld, n), vec3(0.42, 0.412, 0.395), vec3(0.5, 0.49, 0.47));
     m.colorNode = (vec4 as N)((mix as N)(paper, ink.rgb, ink.a.mul(0.95)).mul(light).mul(t.mul(0.07).add(1)).mul(select(frontFacing, float(1), float(0.55))), 1);
@@ -46,13 +45,18 @@ export class Sheet {
 
   draw(d: Draft): void {
     const k = PAPER[d.color as NoteColor]; (this.colour as unknown as { value: THREE.Vector3 }).value.set(k[0], k[1], k[2]);
-    d.paint(this.c, this.size); this.texture.needsUpdate = true;
+    d.paint(this.pixels.pen, this.size); this.pixels.put(0, 0);
   }
+
+  /** Adds just the end of the line being drawn. */
+  extend(d: Draft): void { const r = d.paintTail(this.pixels.pen, this.size); if (r) this.pixels.put(0, 0, r); }
+  begin(r: THREE.WebGPURenderer): void { this.pixels.begin(r); }
+  dispose(): void { this.pixels.dispose(); }
 
   /** Shows a note that is already on the wall, large and sharp. */
   show(color: NoteColor, tone: number, paint: (c: CanvasRenderingContext2D, size: number) => void): void {
     const k = PAPER[color]; (this.colour as unknown as { value: THREE.Vector3 }).value.set(k[0] * tone, k[1] * tone, k[2] * tone);
-    this.c.clearRect(0, 0, this.size, this.size); paint(this.c, this.size); this.texture.needsUpdate = true;
+    const c = this.pixels.pen; c.clearRect(0, 0, this.size, this.size); paint(c, this.size); this.pixels.put(0, 0);
   }
 
   /** Appears at a place in the world, ready to be drawn towards the hand. */

@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
 import { vec3 } from "three/tsl";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { DIMS } from "../dims";
 import { POSTER_PITCH } from "../materials/light";
 import {
@@ -13,15 +13,28 @@ import { PRINTS, printTexture, signTexture } from "./prints";
 import { tableProps } from "./props";
 
 const BASE = "/tunnel/";
+/** Changes whenever the files do, so browsers can keep them for good. */
+const VERSION = `?v=${process.env.NEXT_PUBLIC_TUNNEL_VERSION ?? "0"}`;
 
 async function map(name: string, wrap: boolean, colour = false): Promise<THREE.Texture> {
-  const t = await new THREE.TextureLoader().loadAsync(`${BASE}${name}.webp`);
+  const t = await new THREE.TextureLoader().loadAsync(`${BASE}${name}.webp${VERSION}`);
   t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   if (wrap) t.anisotropy = 8;
   else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
   return t;
 }
+
+/** Models are stored compressed; hosts don't compress them on the way out. */
+async function model(name: string): Promise<GLTF> {
+  const small = typeof DecompressionStream !== "undefined", r = await fetch(`${BASE}${name}.glb${small ? ".gz" : ""}${VERSION}`);
+  if (!r.ok || !r.body) throw new Error(`Could not load ${name} (${r.status})`);
+  const data = await (small ? new Response(r.body.pipeThrough(new DecompressionStream("gzip"))) : r).arrayBuffer();
+  return new GLTFLoader().parseAsync(data, "");
+}
+
+export type Models = [tunnel: GLTF, set: GLTF];
+export const loadModels = (): Promise<Models> => Promise.all([model("tunnel"), model("set")]);
 
 export async function loadMaps(mirror: THREE.Texture): Promise<Maps> {
   const [floor, curb, paint, wood, wallN, wallS, floorL, tableFloor, tableWall] = await Promise.all([
@@ -42,9 +55,8 @@ export interface World {
 
 const MODULES = Math.round(DIMS.length / DIMS.module);
 
-export async function buildWorld(maps: Maps): Promise<World> {
-  const loader = new GLTFLoader();
-  const [tunnel, set] = await Promise.all([loader.loadAsync(`${BASE}tunnel.glb`), loader.loadAsync(`${BASE}set.glb`)]);
+export async function buildWorld(maps: Maps, models: Promise<Models>): Promise<World> {
+  const [tunnel, set] = await models;
   const part = (g: { scene: THREE.Group }, n: string): THREE.Mesh => {
     const o = g.scene.getObjectByName(n);
     if (!(o instanceof THREE.Mesh)) throw new Error(`Missing model: ${n}`);

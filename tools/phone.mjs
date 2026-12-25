@@ -24,7 +24,7 @@ await touch("touchStart", [90, 690, 1], [300, 400, 2]); for (let i = 1; i <= 8; 
 const l = await until((s) => Math.abs(s.yaw - w.yaw) > 0.2); check("second finger looks while walking", Math.abs(l.yaw - w.yaw) > 0.2, l);
 await p.screenshot({ path: `${out}/walking.png` });
 await touch("touchEnd"); await p.waitForTimeout(900); const r = await at(); await p.waitForTimeout(600); const r2 = await at(); check("stops on release", Math.hypot(r2.x - r.x, r2.z - r.z) < 0.15, r2);
-await p.evaluate(() => { const q = window.__tunnel.experience; q.player.halt(); q.engine.camera.position.set(4, 1.6, 2.2); q.player.yaw = 0.5; q.player.pitch = -0.05; }); await p.waitForTimeout(400);
+await p.evaluate(() => { const q = window.__tunnel.experience; q.player.halt(); q.player.body.x = 4; q.player.body.z = 2.2; q.player.yaw = 0.5; q.player.pitch = -0.05; }); await p.waitForTimeout(400);
 await p.touchscreen.tap(260, 380); const g = await at(); check("tap sets off", g.going, g);
 const n = await until((s) => !s.going, 20000); check("arrives facing the wall", !n.going && n.z < 1.05 && Math.abs(Math.sin(n.yaw)) < 0.05, n);
 await p.screenshot({ path: `${out}/arrived.png` });

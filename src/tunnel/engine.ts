@@ -5,7 +5,7 @@ import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { smaa } from "three/addons/tsl/display/SMAANode.js";
 import { flicker, time } from "./materials/light";
 import { Papers } from "./notes/papers";
-import { buildWorld, loadMaps, type World } from "./world/build";
+import { buildWorld, loadMaps, loadModels, type World } from "./world/build";
 import { fieldOfView } from "./walk";
 import type { N } from "./tsl";
 
@@ -15,7 +15,7 @@ export interface Pose { at: [number, number, number]; look: [number, number, num
 /** Named views for screenshots. `photo` is the camera solved from the 2016 photograph. */
 export const POSES: Record<string, Pose> = {
   photo: { at: [5.37, 1.45, 0.526], look: [4.37232, 1.38474, 0.50643], fov: 21.06, up: [-0.06508, 0.99783, -0.0098] },
-  arrive: { at: [3.6, 1.56, 2.0], look: [-1.2, 1.02, 0.35], fov: 52 },
+  arrive: { at: [3.6, 1.6, 2.0], look: [-1.2, 1.02, 0.35], fov: 52 },
   hall: { at: [7.4, 1.58, 1.25], look: [0.4, 1.36, 1.5], fov: 60 },
   table: { at: [0.95, 1.34, 1.35], look: [0.02, 0.72, 0.36], fov: 40 },
   wall: { at: [2.6, 1.55, 0.85], look: [2.05, 1.5, 0], fov: 42 },
@@ -31,27 +31,31 @@ export class Engine {
   papers!: Papers;
   world!: World;
   private pipeline!: THREE.RenderPipeline;
+  private scenePass!: ReturnType<typeof pass>;
   private readonly mirrorTarget: THREE.RenderTarget;
   private running = false;
   private clock = 0;
   private last = 0;
   onFrame: ((dt: number, now: number) => void) | null = null;
+  /** The browser took the graphics away, usually to save memory. */
+  onLost: (() => void) | null = null;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly quality: Quality, forceWebGL = false) {
     this.renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL, powerPreference: "high-performance" });
     this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.onDeviceLost = () => { if (this.running) { this.running = false; this.onLost?.(); } };
     this.mirrorTarget = new THREE.RenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality === "high" ? 4 : 0 });
   }
 
   async init(coarse: THREE.Texture, sharp: THREE.Texture): Promise<void> {
-    await this.renderer.init();
+    const models = loadModels(), ready = this.renderer.init();
     const maps = await loadMaps(this.mirrorTarget.texture);
-    this.world = await buildWorld(maps);
+    this.world = await buildWorld(maps, models); await ready;
     this.papers = new Papers(2048, coarse, sharp, maps.wallN);
     this.world.scene.add(this.papers.shadow, this.papers.mesh);
     this.world.mirror.add(this.papers.mirror);
 
-    const scene = pass(this.world.scene, this.camera, { samples: this.quality === "low" ? 0 : 4 });
+    const scene = this.scenePass = pass(this.world.scene, this.camera, { samples: this.quality === "low" ? 0 : 4 });
     const colour: N = scene.getTextureNode("output");
     const glow: N = bloom(colour, 0.03, 0.35, 2.5);
     const out = Fn(() => {
@@ -92,6 +96,13 @@ export class Engine {
     this.camera.updateProjectionMatrix();
     const d = this.renderer.getDrawingBufferSize(new THREE.Vector2()), k = this.quality === "high" ? 0.75 : 0.5;
     this.mirrorTarget.setSize(Math.max(4, Math.round(d.x * k)), Math.max(4, Math.round(d.y * k)));
+  }
+
+  /** Compiles every shader at once and off the main thread, so the page stays alive meanwhile. */
+  async prepare(progress: (part: number) => void): Promise<void> {
+    const r = this.renderer;
+    r.setRenderTarget(this.mirrorTarget); const mirror = r.compileAsync(this.world.mirror, this.camera); r.setRenderTarget(null); await mirror; progress(0.35);
+    await this.scenePass.compileAsync(r); progress(1);
   }
 
   pose(p: Pose): void {
