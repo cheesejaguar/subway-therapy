@@ -16,6 +16,8 @@ export class Player {
   /** Thumbstick, -1 to 1: x to the right, y forwards. */
   readonly stick = { x: 0, y: 0 };
   onTap: ((x: number, y: number) => void) | null = null;
+  /** A foot comes down; pace is 1 at a normal walk. */
+  onStep: ((pace: number) => void) | null = null;
   /** Off while something else owns the view, such as writing a note. */
   enabled = true;
   /** Where the feet are. The eye can lean away from here, over the table or in to a note. */
@@ -104,7 +106,8 @@ export class Player {
     // Slide along the table rather than stopping dead against it.
     if (!blocked(nx, nz) || blocked(p.x, p.z)) { p.x = nx; p.z = nz; } else if (!blocked(nx, p.z)) { p.x = nx; p.z = Math.max(p.z, BLOCK.z1 + RADIUS); } else if (!blocked(p.x, nz)) p.z = nz;
     const v = Math.hypot(this.vx, this.vz);
-    this.gait += (Math.min(1, v / SPEED) - this.gait) * ease; this.step += Math.min(v, SPEED * 1.6) * dt * 4.3;
+    this.gait += (Math.min(1, v / SPEED) - this.gait) * ease; const was = Math.floor(this.step / Math.PI - 0.75); this.step += Math.min(v, SPEED * 1.6) * dt * 4.3;
+    if (v > 0.25 && Math.floor(this.step / Math.PI - 0.75) !== was) this.onStep?.(v / SPEED);
     const bob = this.calm ? 0 : this.gait;
     const e = this.calm ? 1 : 1 - Math.exp(-dt * 5.5), l = this.leant, to = this.lean;
     l.x += (to.x - l.x) * e; l.y += (to.y - l.y) * e; l.z += (to.z - l.z) * e;

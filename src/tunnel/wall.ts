@@ -62,6 +62,9 @@ export class LiveWall implements Wall {
   private readonly busy = new Set<number>();
   private readonly stop = new AbortController();
 
+  /** Starts with whatever the page already came with, so the wall is never empty while it loads. */
+  constructor(first: PublicStickyNote[] = []) { for (const n of first) this.cache.set(n.id, n); if (first.length) this.publish(); }
+
   async session(): Promise<{ canPost: boolean; wait?: string }> {
     try {
       const r = await fetch("/api/session"); if (!r.ok) return { canPost: true };

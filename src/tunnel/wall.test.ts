@@ -42,6 +42,10 @@ describe("the public wall", () => {
     const n = call.mock.calls.length; w.visit(0.2); expect(call.mock.calls.length).toBe(n);
   });
 
+  it("starts with the notes the page came with", () => {
+    const w = new LiveWall([note(), note({ id: "second-one", x: 301_000 })]); expect(w.notes.map((n) => n.id)).toEqual(["abcdefgh", "second-one"]); expect(call).not.toHaveBeenCalled();
+  });
+
   it("sends the note to the spot that was chosen", async () => {
     call.mockImplementation(() => answer(200, { note: note(), message: "Up!" }));
     const w = new LiveWall(), r = await w.place(words, 1, 1.2, 0.03);

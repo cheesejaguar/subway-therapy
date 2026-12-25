@@ -14,9 +14,9 @@ page.on("pageerror", (e) => { console.log("PAGE", (e.stack || e.message || Strin
 page.on("response", (r) => { if (r.status() >= 400) console.log(r.status(), r.url()); });
 // The live site's headers, so nothing works here and is then blocked in production.
 const live = Object.fromEntries(JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url))).headers[0].headers.map((x) => [x.key.toLowerCase(), x.value]));
-if (!process.argv.includes("--dev")) await page.route("**/tunnel?*", async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, headers: { ...a.headers(), ...live } }); });
+if (!process.argv.includes("--dev")) await page.route("**/demo?*", async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, headers: { ...a.headers(), ...live } }); });
 const t0 = Date.now();
-await page.goto(`${arg("url", "http://localhost:3000")}/tunnel?shoot&quality=${arg("quality", "high")}${gl ? "&gl" : ""}${arg("query", "")}`);
+await page.goto(`${arg("url", "http://localhost:3000")}/demo?shoot&quality=${arg("quality", "high")}${gl ? "&gl" : ""}${arg("query", "")}`);
 await page.waitForFunction(() => window.__tunnel?.ready, null, { timeout: 90000 });
 console.log("ready", Date.now() - t0, "ms", await page.evaluate(() => window.__tunnel.engine.renderer.backend.constructor.name));
 for (const name of arg("poses", "photo,arrive,hall,table,wall,close,up").split(",")) {

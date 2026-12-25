@@ -9,7 +9,8 @@ const W = 762, H = 1168;
 const NOTE = ["#f4dc4c", "#ee7fb4", "#74c3e2", "#aadb5e", "#f3a044"];
 type Ctx = CanvasRenderingContext2D;
 
-export interface Print { id: string; href?: string; lines: string[]; draw: (c: Ctx, p: Print) => void }
+/** In the same order as POSTERS, which says what each one does. */
+export interface Print { id: string; lines: string[]; draw: (c: Ctx, p: Print) => void }
 
 const face = (px: number, weight = 700): string => `${weight} ${px}px "Barlow Condensed", "Arial Narrow", sans-serif`;
 const setLines = (c: Ctx, lines: string[], x: number, y: number, px: number, lead: number, colour: string, weight = 700): void => {
@@ -26,7 +27,7 @@ const square = (c: Ctx, x: number, y: number, s: number, colour: string, turn: n
 
 export const PRINTS: Print[] = [
   {
-    id: "about", href: "/about", lines: ["A table.", "Two chairs.", "A wall."],
+    id: "about", lines: ["A table.", "Two chairs.", "A wall."],
     draw(c, p) {
       c.fillStyle = "#e9e3d2"; c.fillRect(0, 0, W, H);
       setLines(c, p.lines, 62, 190, 148, 136, "#1b1b1d", 800);
@@ -38,7 +39,7 @@ export const PRINTS: Print[] = [
     },
   },
   {
-    id: "guidelines", href: "/guidelines", lines: ["Somebody", "is going to", "read this."],
+    id: "guidelines", lines: ["Somebody", "is going to", "read this."],
     draw(c, p) {
       c.fillStyle = "#1c5fa8"; c.fillRect(0, 0, W, H);
       square(c, 146, 96, 470, NOTE[0], -0.045);
@@ -54,7 +55,7 @@ export const PRINTS: Print[] = [
     },
   },
   {
-    id: "host", href: "/host", lines: ["Start a wall", "where you are."],
+    id: "host", lines: ["Start a wall", "where you are."],
     draw(c, p) {
       c.fillStyle = "#d8402f"; c.fillRect(0, 0, W, H);
       const r = seeded(5);
@@ -71,7 +72,7 @@ export const PRINTS: Print[] = [
     },
   },
   {
-    id: "press", href: "/press", lines: ["One note.", "One person.", "One day."],
+    id: "press", lines: ["One note.", "One person.", "One day."],
     draw(c, p) {
       c.fillStyle = "#17181b"; c.fillRect(0, 0, W, H);
       square(c, 266, 170, 230, NOTE[2], -0.05);

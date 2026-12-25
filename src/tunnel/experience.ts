@@ -7,11 +7,13 @@ import { Draft } from "./notes/draft";
 import { Sheet, type Pose } from "./notes/sheet";
 import type { Shelf } from "./notes/shelf";
 import { freeSpot, noteAt } from "./notes/spots";
+import { Sound } from "./audio/sound";
 import { Player } from "./player";
 import { START, next, type Ritual, type Step } from "./ritual";
 import type { N } from "./tsl";
 import { EYE, planTrip, trace, type Hit } from "./walk";
 import type { Pinned, Wall } from "./wall";
+import { POSTERS, posterAt, type Page } from "./world/posters";
 import { returnCard } from "./world/props";
 
 const FLAT = new THREE.Quaternion(), LYING = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
@@ -24,6 +26,10 @@ export interface Status { ritual: Ritual; draft: { color: NoteColor; ink: InkCol
 export class Experience {
   readonly player: Player;
   readonly sheet = new Sheet();
+  readonly sound = new Sound();
+  /** A poster was reached: open its page, or go there. */
+  onPage: ((page: Page) => void) | null = null;
+  onGo: ((path: string) => void) | null = null;
   status: Status = { ritual: START, draft: null, reading: null, moved: false, toast: null };
   /** The part of the screen left free for the note while writing or reading, in pixels. */
   private frame = { top: 70, bottom: 200 };
@@ -47,13 +53,15 @@ export class Experience {
 
     this.player = new Player(engine.camera, engine.canvas);
     this.player.onTap = (x, y) => this.tap(x, y);
-    this.listenForInk(engine.canvas);
+    this.player.onStep = (pace) => this.sound.step(pace);
+    for (const k of ["pointerup", "keydown"] as const) { window.addEventListener(k, this.sound.wake); this.off.push(() => window.removeEventListener(k, this.sound.wake)); }
+    this.listenForInk(engine.canvas); this.pointOut(engine.canvas);
     wall.onChange = () => this.hang();
     const start = { ...this.player.body };
     engine.onFrame = (dt, now) => {
       this.player.update(dt); engine.camera.updateMatrixWorld();
       if (this.after && !this.player.travelling) { const f = this.after; this.after = null; f(); }
-      this.hold(dt);
+      this.hold(dt); this.sound.hear(this.player.body.x, this.player.body.z, this.player.yaw);
       const g = this.glow as unknown as { value: number }; g.value *= Math.exp(-dt * (this.player.travelling ? 0.8 : 5)); this.ring.visible = g.value > 0.02;
       if (!this.status.moved && Math.hypot(this.player.body.x - start.x, this.player.body.z - start.z) > 0.8) this.tell({ moved: true });
       if (now - this.seen > 0.25) { this.seen = now; const c = engine.camera.position; wall.visit(c.x); if (shelf.look(wall.notes, c.x, c.y, c.z)) engine.papers.mark(wall.notes); }
@@ -80,6 +88,9 @@ export class Experience {
     await this.engine.prepare((k) => progress(0.3 + 0.65 * k));
     this.engine.draw(0); hidden.forEach((o, i) => { o.visible = was[i]; }); progress(1);
   }
+
+  /** Stands still while a menu or page is open over the tunnel. */
+  wait(yes: boolean): void { if (yes) this.player.halt(); this.player.enabled = !yes && this.status.ritual.stage !== "write"; }
 
   // ---- Telling the page
   subscribe = (f: () => void): (() => void) => { this.listeners.add(f); return () => this.listeners.delete(f); };
@@ -109,7 +120,7 @@ export class Experience {
       if (!this.step({ type: "take" })) return;
       this.draft = new Draft((color ?? pad?.userData.pad ?? "yellow") as NoteColor); this.began = performance.now();
       const at = pad ? pad.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, DIMS.table.h, DIMS.table.z);
-      this.player.enabled = false; this.player.halt(); this.sheet.fixed = null; this.sheet.appear(this.engine.camera, at.setY(at.y + 0.008), LYING); this.sheet.veiled = true; this.showDraft();
+      this.player.enabled = false; this.player.halt(); this.sheet.fixed = null; this.sheet.appear(this.engine.camera, at.setY(at.y + 0.008), LYING); this.sheet.veiled = true; this.showDraft(); this.sound.peel();
     };
     const b = this.player.body, close = Math.hypot(b.x - DIMS.table.x, b.z - DIMS.table.z) < 1.5;
     if (!close) this.goTo({ surface: "table", x: 0, y: DIMS.table.h, z: DIMS.table.z, distance: 1 });
@@ -118,12 +129,12 @@ export class Experience {
   }
   private pads(): THREE.Object3D[] { const out: THREE.Object3D[] = []; this.engine.world.props[0]?.traverse((o) => { if (o.userData.pad) out.push(o); }); return out; }
 
-  setText(t: string): void { this.draft?.setText(t); this.showDraft(); }
+  setText(t: string): void { if (this.draft && t.length > this.draft.text.length) this.sound.scribble(0.5); this.draft?.setText(t); this.showDraft(); }
   setInk(i: InkColor): void { if (this.draft) { this.draft.ink = i; this.showDraft(); } }
   setColor(c: NoteColor): void { if (this.draft) { this.draft.color = c; this.showDraft(); } }
   undo(): void { this.draft?.undo(); this.showDraft(); }
 
-  putBack(): void { if (!this.step({ type: "putBack" })) return; this.draft = null; this.spot = null; this.sheet.hide(); this.release(); this.showDraft(); }
+  putBack(): void { if (!this.step({ type: "putBack" })) return; this.draft = null; this.spot = null; this.sheet.hide(); this.release(); this.showDraft(); this.sound.rustle(); }
   finish(): void { if (this.draft?.empty !== false || !this.step({ type: "finish" })) return; this.sheet.veiled = false; this.release(); this.player.face(this.player.yaw, 0); }
   private release(): void { this.player.enabled = true; this.player.lean.x = this.player.lean.y = this.player.lean.z = 0; }
 
@@ -137,7 +148,7 @@ export class Experience {
     on("pointermove", (e) => {
       if (e.pointerId !== this.pen || !this.draft) return;
       for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const p = at(q, 0.02); if (p) this.draft.move(Math.min(0.995, Math.max(0.005, p.x)), Math.min(0.995, Math.max(0.005, p.y)), q.timeStamp, q.pointerType === "pen" ? q.pressure : 0.5); }
-      this.sheet.extend(this.draft);
+      this.sound.scribble(Math.min(1, Math.hypot(e.movementX, e.movementY) / 24)); this.sheet.extend(this.draft);
     });
     const up = (e: PointerEvent): void => { if (e.pointerId === this.pen) { this.pen = null; this.draft?.up(); this.showDraft(); } };
     on("pointerup", up); on("pointercancel", up);
@@ -158,9 +169,10 @@ export class Experience {
 
   async press(): Promise<void> {
     const { draft, spot } = this; if (!draft || !spot || !this.step({ type: "press" })) return;
+    this.sound.press();
     const p = await this.wall.place(draft.export(), spot.x, spot.y, spot.rot);
     if (p.kind === "stuck") { this.draft = null; this.spot = null; this.sheet.hide(); this.step({ type: "stuck" }); this.showDraft(); this.say(p.message); void this.refresh(); return; }
-    this.say(p.message, true);
+    this.say(p.message, true); this.sound.rustle();
     if (p.kind === "tooSoon") { this.draft = null; this.spot = null; this.sheet.hide(); this.step({ type: "tooSoon", wait: p.wait }); this.showDraft(); void this.refresh(); return; }
     this.sheet.fixed = null;
     if (p.kind === "refused") { this.spot = null; this.step({ type: "refused" }); this.player.enabled = false; this.player.halt(); this.sheet.veiled = true; this.showDraft(); } else this.step({ type: "failed" });
@@ -170,7 +182,7 @@ export class Experience {
   read(n: Pinned): void {
     const again = this.status.ritual.stage === "read";
     if (!this.step({ type: "read", id: n.id })) return;
-    this.tell({ reading: n });
+    this.tell({ reading: n }); this.sound.rustle();
     if (!again) this.goTo({ surface: "notes", x: n.x, y: n.y, z: 0, distance: 1 }, false, true); else this.player.face(0, 0);
     this.sheet.show(n.color, 0.93 + 0.12 * ((n.seed * 7.31) % 1), (c, s) => this.shelf.paint(c, n, 0, 0, s));
     this.sheet.fixed = { p: new THREE.Vector3(n.x, n.y, 0.016), q: turned(n.rot), curl: n.lift * 0.6 }; this.sheet.appear(this.engine.camera, this.sheet.fixed.p, this.sheet.fixed.q, n.lift);
@@ -237,10 +249,26 @@ export class Experience {
     }
     if (hit.surface === "table" || (hit.surface === "notes" && hit.distance < 4.5 && this.overTable(x, y))) { this.take(this.padUnder(x, y)); return; }
     const n = hit.surface === "notes" && hit.distance < 4.5 ? noteAt(hit, this.wall.notes) : null;
-    if (n) this.read(n); else this.goTo(hit);
+    if (n) { this.read(n); return; }
+    const poster = hit.surface === "posters" && hit.distance < 9 ? posterAt(hit.x, hit.y) : null;
+    if (!poster) { this.goTo(hit); return; }
+    // Walk up to it first, then it opens.
+    this.goTo({ ...hit, x: poster.x, y: 1.44 }); const p = POSTERS[poster.design];
+    this.after = () => { if (p.takes) this.take(); else if (p.opens) this.onPage?.(p.opens); else if (p.goes) this.onGo?.(p.goes); };
+  }
+
+  /** With a mouse, shows what can be clicked. */
+  private pointOut(el: HTMLElement): void {
+    let at = 0; const f = (e: PointerEvent): void => {
+      if (e.pointerType !== "mouse" || e.buttons || e.timeStamp - at < 60) return; at = e.timeStamp;
+      const s = this.status.ritual.stage, hit = s === "send" ? null : this.under(e.clientX, e.clientY);
+      const can = s === "write" ? false : s === "carry" || s === "aim" ? hit?.surface === "notes" : hit && (hit.surface === "table" || (hit.surface === "notes" && hit.distance < 4.5 && (noteAt(hit, this.wall.notes) || this.overTable(e.clientX, e.clientY))) || (hit.surface === "posters" && hit.distance < 9 && posterAt(hit.x, hit.y)));
+      el.style.cursor = s === "write" ? "crosshair" : can ? "pointer" : "";
+    };
+    el.addEventListener("pointermove", f); this.off.push(() => el.removeEventListener("pointermove", f));
   }
   private overTable(x: number, y: number): boolean { return this.padUnder(x, y) !== undefined; }
   private padUnder(x: number, y: number): NoteColor | undefined { this.aimRay(x, y); return this.rays.intersectObjects(this.pads(), false)[0]?.object.userData.pad; }
 
-  dispose(): void { this.off.forEach((f) => f()); this.listeners.clear(); this.player.dispose(); this.wall.dispose(); this.shelf.dispose(); this.sheet.dispose(); this.engine.dispose(); }
+  dispose(): void { this.off.forEach((f) => f()); this.listeners.clear(); this.sound.dispose(); this.player.dispose(); this.wall.dispose(); this.shelf.dispose(); this.sheet.dispose(); this.engine.dispose(); }
 }

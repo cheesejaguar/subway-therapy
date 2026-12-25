@@ -3,6 +3,7 @@ import {
   positionWorld, select, smoothstep, step, uniform, vec2, vec3,
 } from "three/tsl";
 import { DIMS } from "../dims";
+import { PITCH } from "../world/posters";
 import type { N } from "../tsl";
 
 // Everything in the tunnel is lit by one endless line of fluorescent fixtures,
@@ -19,7 +20,7 @@ export const BAKE_SCALE = 3;
 
 export const time = uniform(0);
 export const flicker = uniform(1);
-export const POSTER_PITCH = 1.42;
+const POSTER_PITCH = PITCH;
 
 /**
  * Stored light runs 0 to 1, but on edges thinner than a pixel the graphics chip

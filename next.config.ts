@@ -11,8 +11,12 @@ function tunnelVersion(): string {
 
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_TUNNEL_VERSION: tunnelVersion() },
+  // The address the tunnel was previewed at.
+  async redirects() {
+    return [{ source: "/tunnel", destination: "/demo", permanent: false }];
+  },
   async headers() {
-    return [{ source: "/tunnel/:file(.+\\.(?:webp|glb|gz))", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }];
+    return [{ source: "/tunnel/:file(.+\\.(?:webp|glb|gz|mp3))", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }];
   },
 };
 

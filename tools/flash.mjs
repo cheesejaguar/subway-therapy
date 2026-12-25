@@ -13,7 +13,7 @@ await p.addInitScript(() => {
   if (window.GPUQueue) { wrap(GPUQueue.prototype, "writeTexture", (a) => a[1].byteLength); wrap(GPUQueue.prototype, "copyExternalImageToTexture", (a) => (a[2].width ?? a[2][0]) * (a[2].height ?? a[2][1]) * 4); }
   for (const k of ["texImage2D", "texSubImage2D"]) wrap(WebGL2RenderingContext.prototype, k, (a) => { const d = a[a.length - 1], q = a.length > 8 ? a[a.length - 2] : a[a.length - 1]; return d?.byteLength ?? (q?.width ? q.width * q.height * 4 : 0); });
 });
-await p.goto(`${url}/tunnel?${gpu ? "" : "gl&"}quality=low${what === "pixels" ? "&shoot" : ""}`); await p.waitForFunction(() => window.__tunnel?.experience, null, { timeout: 80000 });
+await p.goto(`${url}/demo?${gpu ? "" : "gl&"}quality=low${what === "pixels" ? "&shoot" : ""}`); await p.waitForFunction(() => window.__tunnel?.experience, null, { timeout: 80000 });
 if (what === "resize") {
   // A second observer runs after the page's own, so it sees exactly what is about to be shown.
   const r = await p.evaluate(async () => {

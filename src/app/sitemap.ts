@@ -12,6 +12,7 @@ const STATIC_PAGES: Array<{
 }> = [
   { path: "/", priority: 1, changeFrequency: "daily" },
   { path: "/gallery", priority: 0.9, changeFrequency: "daily" },
+  { path: "/wall", priority: 0.5, changeFrequency: "daily" },
   { path: "/host", priority: 0.7, changeFrequency: "monthly" },
   { path: "/about", priority: 0.7, changeFrequency: "monthly" },
   { path: "/guidelines", priority: 0.5, changeFrequency: "monthly" },

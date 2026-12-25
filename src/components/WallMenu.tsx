@@ -15,6 +15,7 @@ interface WallMenuProps {
 }
 
 const NAV_LINKS = [
+  { href: "/", label: "The tunnel", note: "Walk the wall in 3D" },
   { href: "/gallery", label: "Gallery", note: "Browse every note" },
   { href: "/host", label: "Host a Wall", note: "Print cards for your space" },
   { href: "/about", label: "About", note: "The story and the founder" },

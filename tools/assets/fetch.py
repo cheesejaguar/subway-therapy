@@ -23,4 +23,5 @@ for name, (slug, size, gain) in SCANS.items():
     Image.fromarray((np.stack([rel, n[..., 0], n[..., 1]], -1) * 255).round().astype(np.uint8)).save(f'{OUT}/{name}.webp', quality=88, method=6)
     lines.append(f'| `{name}.webp` | [{slug}](https://polyhaven.com/a/{slug}), Poly Haven | CC0 1.0 |')
     print(name, os.path.getsize(f'{OUT}/{name}.webp') // 1024, 'KB', rel.std().round(3))
+lines += ['', '`room`, `train1`, `train2` and `bits` (.mp3) were generated for this project with ElevenLabs Sound Effects and prepared by `sound.py`.', 'The handwriting fonts come from Fontsource and are under the SIL Open Font License or Apache License 2.0.']
 open(HERE + '/SOURCES.md', 'w').write('\n'.join(lines) + '\n')

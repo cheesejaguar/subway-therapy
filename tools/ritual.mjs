@@ -22,7 +22,7 @@ const tap = (x, y) => (phone ? p.touchscreen.tap(x, y) : p.mouse.click(x, y));
 
 if (kind === "after") {
   await p.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("subway_therapy_demo_v1", JSON.stringify([{ id: "mine-1", imageUrl: "", color: "yellow", x: 301000, y: 1500, rotation: 2, createdAt: new Date().toISOString(), moderationStatus: "approved", flagCount: 0, kind: "text", text: "Back again" }])); } });
-  await p.goto(`${url}/tunnel?gl&quality=low`);
+  await p.goto(`${url}/demo?gl&quality=low`);
   check("still there after reloading", await p.waitForFunction(() => window.__tunnel?.experience.status.ritual.spent, null, { timeout: 60000 }).then(() => true, () => false));
   check("yours is on the wall", await p.evaluate(() => window.__tunnel.experience.wall.notes.some((n) => n.id === "mine-1")));
   check("no second note is offered", (await p.getByRole("button", { name: "Write a note" }).count()) === 0);
@@ -30,7 +30,7 @@ if (kind === "after") {
   await press("Start the demo again"); await settle(400); check("demo starts again", await p.evaluate(() => !window.__tunnel.experience.status.ritual.spent && !window.__tunnel.experience.wall.notes.some((n) => n.id.startsWith("mine"))));
   await b.close(); process.exit(bad ? 1 : 0);
 }
-await p.goto(`${url}/tunnel?gl&quality=low&n=1500`);
+await p.goto(`${url}/demo?gl&quality=low&n=1500`);
 await p.waitForFunction(() => window.__tunnel?.experience, null, { timeout: 60000 }); await settle(700);
 const count = await p.evaluate(() => window.__tunnel.experience.wall.notes.length);
 await press("Write a note"); check("picks up a note at the table", await at("write")); await settle(1300); await shot("1-write");

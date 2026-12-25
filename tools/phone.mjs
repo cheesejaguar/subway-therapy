@@ -9,7 +9,7 @@ const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-un
 const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
 const p = await c.newPage(); let bad = 0;
 p.on("pageerror", (e) => { bad++; console.log("PAGE", e.message); });
-await p.goto(`${url}/tunnel?gl&quality=low`);
+await p.goto(`${url}/demo?gl&quality=low`);
 await p.waitForFunction(() => window.__tunnel?.experience, null, { timeout: 60000 }); await p.waitForTimeout(1500);
 const cdp = await c.newCDPSession(p);
 const touch = (type, ...pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });

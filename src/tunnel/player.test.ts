@@ -61,6 +61,15 @@ describe("walking", () => {
   });
 });
 
+describe("footsteps", () => {
+  it("fall about twice a second at a walk, and not at all standing still", () => {
+    start(8, 2, 20, 2);
+    const foot = vi.fn(); player.onStep = foot; walk(1); expect(foot).not.toHaveBeenCalled();
+    key("keydown", "KeyW"); walk(4);
+    expect(foot.mock.calls.length).toBeGreaterThanOrEqual(7); expect(foot.mock.calls.length).toBeLessThanOrEqual(9);
+  });
+});
+
 describe("thumbstick", () => {
   it("walks at a pace set by how far it is pushed", () => {
     start(8, 2, 20, 2);

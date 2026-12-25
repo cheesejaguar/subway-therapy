@@ -2,12 +2,11 @@ import * as THREE from "three/webgpu";
 import { vec3 } from "three/tsl";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { DIMS } from "../dims";
-import { POSTER_PITCH } from "../materials/light";
 import {
   basic, curbMaterial, floorMaterial, lensMaterial, metalMaterial, paintMaterial, plainMaterial, printMaterial,
   tileMaterial, woodMaterial, type Maps,
 } from "../materials/surfaces";
-import { seeded } from "../random";
+import { HUNG, SHEET } from "./posters";
 import { FIXTURES } from "./fixtures";
 import { PRINTS, printTexture, signTexture } from "./prints";
 import { tableProps } from "./props";
@@ -115,12 +114,9 @@ export async function buildWorld(maps: Maps, models: Promise<Models>): Promise<W
   const grilles = FIXTURES.filter((q) => q.kind === "grille").map((q) => new THREE.Matrix4().makeTranslation(q.x, q.y, 0));
   put("door", enamel, doors); put("doorknob", metal, doors); put("grille", enamel, grilles); put("mesh", black, grilles);
   const posters: THREE.Matrix4[][] = PRINTS.map(() => []);
-  const count = Math.floor(length / POSTER_PITCH / 2) - 1;
-  const gap = seeded(46);
-  // Cases come in runs, with bare tile between them.
-  for (let i = -count; i < count; i++) if (gap() > 0.24 || Math.abs(i) < 3) posters[(((i * 5) % PRINTS.length) + PRINTS.length + (i < 0 ? 3 : 0)) % PRINTS.length].push(new THREE.Matrix4().makeRotationY(Math.PI).setPosition((i + 0.5) * POSTER_PITCH + 0.381, 0.86, width));
+  for (const p of HUNG) posters[p.design].push(new THREE.Matrix4().makeRotationY(Math.PI).setPosition(p.x + SHEET.w / 2, SHEET.y, width));
   put("frame", black, posters.flat());
-  PRINTS.forEach((p, i) => put("sheet", printMaterial(printTexture(p), 0.045, [0, 0], [0.762, 1.168]), posters[i]));
+  PRINTS.forEach((p, i) => put("sheet", printMaterial(printTexture(p), 0.045, [0, 0], [SHEET.w, SHEET.h]), posters[i]));
 
   // The table, and its reflection.
   const alu = metalMaterial("alu"), wood = woodMaterial(maps), seat = plainMaterial([0.062, 0.012, 0.014], 0.4, 0.05);
