@@ -1,6 +1,6 @@
 // Looks for the causes of one-frame black flashes: frames wiped by a resize, invalid pixels that the glow
 // would spread, and big images sent to the graphics chip mid-walk, which makes Safari drop the frame.
-//   node tools/flash.mjs resize|pixels|uploads [seed] [url]      (add --gpu to use WebGPU)
+//   node tools/flash.mjs resize|pixels|uploads|safari [seed] [url]      (add --gpu to use WebGPU)
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const what = process.argv[2] ?? "resize", seed = Number(process.argv[3] ?? 7), url = process.argv[4] ?.replace("--gpu", "") || "http://localhost:3000";
@@ -14,7 +14,16 @@ await p.addInitScript(() => {
   for (const k of ["texImage2D", "texSubImage2D"]) wrap(WebGL2RenderingContext.prototype, k, (a) => { const d = a[a.length - 1], q = a.length > 8 ? a[a.length - 2] : a[a.length - 1]; return d?.byteLength ?? (q?.width ? q.width * q.height * 4 : 0); });
 });
 await p.goto(`${url}/demo?${gpu ? "" : "gl&"}quality=low${what === "pixels" ? "&shoot" : ""}`); await p.waitForFunction(() => window.__tunnel?.experience, null, { timeout: 80000 });
-if (what === "resize") {
+if (what === "safari") {
+  // As Safari would open it: which graphics it picks, and whether anything ever shows through the canvas.
+  const q = await b.newPage({ viewport: { width: 500, height: 420 } }); await q.addInitScript(() => Object.defineProperty(navigator, "vendor", { get: () => "Apple Computer, Inc." }));
+  await q.goto(`${url}/demo?quality=low&n=300`); await q.waitForFunction(() => window.__tunnel?.ready, null, { timeout: 80000 }); const t0 = Date.now(); await q.waitForFunction(() => !document.querySelector("picture"), null, { timeout: 20000 }).catch(() => {}); const goneAfter = Date.now() - t0;
+  const r = await q.evaluate(() => { const c = document.querySelector("canvas"); c.parentElement.style.background = "#f0f"; return { webgl: Boolean(window.__tunnel.engine.renderer.backend.isWebGLBackend), stills: document.querySelectorAll("picture").length }; });
+  const cdp = await q.context().newCDPSession(q), shots = []; cdp.on("Page.screencastFrame", (f) => { shots.push(f.data); void cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }); }); await cdp.send("Page.startScreencast", { format: "jpeg", quality: 60 });
+  await q.waitForTimeout(6000); await q.keyboard.down("KeyW"); await q.waitForTimeout(9000); await q.keyboard.up("KeyW"); await cdp.send("Page.stopScreencast");
+  const through = await q.evaluate(async (all) => { let n = 0; for (const d of all) { const i = new Image(); i.src = `data:image/jpeg;base64,${d}`; await i.decode(); const c = new OffscreenCanvas(20, 20).getContext("2d"); c.drawImage(i, 0, 0, 20, 20); const v = c.getImageData(10, 6, 1, 1).data; if (v[0] > 200 && v[1] < 60 && v[2] > 200) n++; } return n; }, shots);
+  const ok = r.webgl && r.stills === 0 && shots.length > 10 && through === 0; if (!ok) bad++; console.log(ok ? "ok  " : "FAIL", "Safari gets WebGL and a canvas nothing shows through", JSON.stringify({ ...r, goneAfter, frames: shots.length, through }));
+} else if (what === "resize") {
   // A second observer runs after the page's own, so it sees exactly what is about to be shown.
   const r = await p.evaluate(async () => {
     const c = document.querySelector("canvas"), t = document.createElement("canvas"); t.width = t.height = 8; const x = t.getContext("2d", { willReadFrequently: true });

@@ -30,7 +30,7 @@ export default function Menu({ demo, sound, onSound, onPage, onList, onClose }: 
         {!demo && <a className={row} href="/wall">Use the flat wall</a>}
         <button type="button" className={row} onClick={() => void share()}>{shared ? "Link copied" : "Share"}</button>
         <p className="px-3 pb-2 pt-3 text-[13px] leading-snug text-[#17171a]/75">
-          Subway Therapy was founded by Matthew “Levee” Chavez in New York in 2016. Not affiliated with the MTA.
+          An unofficial tribute to the project Matthew “Levee” Chavez founded in New York in 2016. Not affiliated with the MTA.
         </p>
         <p className="flex gap-4 px-3 pb-2 text-[13px]">{FINE.map(([href, label]) => <a key={href} href={href} className="touch-target inline-flex items-center text-[#17171a]/75 underline underline-offset-4">{label}</a>)}</p>
       </div>

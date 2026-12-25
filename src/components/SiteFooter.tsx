@@ -52,7 +52,7 @@ export default function SiteFooter() {
               </span>
             </Link>
             <p className="text-white/40 text-xs leading-relaxed max-w-xs" style={{ fontFamily: "var(--font-body)" }}>
-              A virtual continuation of the Subway Therapy project, founded by
+              An unofficial tribute to the Subway Therapy project, founded by
               Matthew Chavez in New York City in 2016.
             </p>
           </div>
@@ -84,7 +84,7 @@ export default function SiteFooter() {
 
         <div className="mt-10 pt-5 border-t border-white/10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <p className="text-white/30 text-[11px] leading-relaxed max-w-2xl" style={{ fontFamily: "var(--font-body)" }}>
-            © {year} Subway Therapy. An independent, authorized tribute to the
+            © {year} Subway Therapy. An independent, unofficial tribute to the
             original project by Matthew Chavez. Not affiliated with, endorsed by,
             or sponsored by the Metropolitan Transportation Authority (MTA) or any
             transit agency. “MTA” and subway line marks belong to their owners.

@@ -27,7 +27,7 @@ export default function WelcomeCard({ onDismiss, onStart }: WelcomeCardProps) {
           className="text-[10px] text-[var(--mta-yellow)] uppercase tracking-[0.18em]"
           style={{ fontFamily: "var(--font-display)", fontWeight: 700 }}
         >
-          A note from the founder
+          Where this comes from
         </span>
         <button
           type="button"
@@ -52,7 +52,7 @@ export default function WelcomeCard({ onDismiss, onStart }: WelcomeCardProps) {
       <p className="text-white/55 text-xs mt-2 leading-relaxed" style={{ fontFamily: "var(--font-body)" }}>
         In 2016, Matthew Chavez set up a table in a New York subway station and
         invited strangers to write down what they were carrying. The notes became
-        Subway Therapy. This is its virtual continuation: a place to leave
+        Subway Therapy. This is an unofficial online tribute: a place to leave
         something honest for the next person.
       </p>
       <p className="text-white/35 text-[11px] mt-2" style={{ fontFamily: "var(--font-body)" }}>

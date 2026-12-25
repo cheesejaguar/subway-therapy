@@ -101,11 +101,11 @@ const jsonLd = {
     priceCurrency: "USD",
   },
   isAccessibleForFree: true,
-  creator: {
-    "@type": "Organization",
+  // An unofficial tribute, so it names him as the inspiration, not the maker.
+  isBasedOn: {
+    "@type": "CreativeWork",
     name: "Subway Therapy",
-    url: siteUrl,
-    founder: {
+    creator: {
       "@type": "Person",
       name: "Matthew Chavez",
       alternateName: "Levee",

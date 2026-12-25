@@ -104,7 +104,7 @@ export default function TunnelExperience({ demo, notes, pages }: Props) {
       <canvas ref={canvasRef} className={`absolute inset-0 block h-full w-full touch-none transition-opacity duration-700 ${tunnel ? "opacity-100" : "opacity-0"}`} aria-label="The 14th Street tunnel, with sticky notes on the wall beside a small table and two chairs" />
 
       <p className="pointer-events-none absolute inset-x-0 bottom-0 text-balance bg-linear-to-t from-black/70 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-8 text-center text-[11px] text-white/80 transition-opacity" style={{ opacity: walking ? 1 : 0 }}>
-        Inspired by Matthew “Levee” Chavez’s Subway Therapy{demo && ". Demo with sample notes: yours stays on this device"}
+        Unofficial tribute to Matthew “Levee” Chavez’s Subway Therapy{demo && ". Demo with sample notes: yours stays on this device"}
       </p>
 
       {broken && (

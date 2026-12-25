@@ -18,7 +18,7 @@ const NAV_LINKS = [
   { href: "/", label: "The tunnel", note: "Walk the wall in 3D" },
   { href: "/gallery", label: "Gallery", note: "Browse every note" },
   { href: "/host", label: "Host a Wall", note: "Print cards for your space" },
-  { href: "/about", label: "About", note: "The story and the founder" },
+  { href: "/about", label: "About", note: "The story behind it" },
   { href: "/guidelines", label: "Guidelines", note: "How we keep it safe" },
 ];
 
@@ -171,7 +171,7 @@ export default function WallMenu({
 
         <div className="px-4 py-3 border-t border-white/10">
           <p className="text-white/25 text-[10px] leading-relaxed" style={{ fontFamily: "var(--font-body)" }}>
-            An independent tribute to the original Subway Therapy project by
+            An unofficial tribute to the original Subway Therapy project by
             Matthew Chavez. Not affiliated with the MTA.
           </p>
         </div>
